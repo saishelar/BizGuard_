@@ -1,0 +1,156 @@
+/*
+ * BizGuard visual system: the bahi-khata (the red cloth ledger Indian traders keep).
+ * One bold device, the ruled register page with a red margin line. Everything else stays quiet.
+ */
+@import '@fontsource/mukta/400.css';
+@import '@fontsource/mukta/600.css';
+@import '@fontsource/mukta/800.css';
+
+:root {
+  --ledger-red: #8c1d24;      /* cloth cover, margin line */
+  --ledger-red-deep: #6b141a;
+  --ink: #1f2c4c;             /* ballpoint ink: all body text */
+  --ink-soft: #55607a;
+  --marigold: #e0a020;        /* single accent: focus, highlights */
+  --paper: #ffffff;
+  --rule: #dfe5f0;            /* ruled lines */
+  --wash: #f3f5f9;            /* page background behind sheets */
+  --ok: #2e6e4a;
+  --warn: #9a5b00;
+  --bad: #a3242c;
+
+  --step--1: 0.875rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.375rem;
+  --step-2: 1.875rem;
+  --step-3: 2.75rem;
+  --line: 1.75rem;            /* the ruling: text sits on these lines */
+
+  font-family: 'Mukta', system-ui, sans-serif;
+  font-size: var(--step-0);
+  line-height: var(--line);
+  color: var(--ink);
+  background: var(--wash);
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+h1, h2, h3 { line-height: 1.15; margin: 0 0 0.5em; font-weight: 800; letter-spacing: -0.01em; }
+h1 { font-size: var(--step-2); }
+h2 { font-size: var(--step-1); }
+p { margin: 0 0 var(--line); max-width: 68ch; }
+a { color: var(--ledger-red); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+
+/* ---------- The ruled sheet: the one memorable device ---------- */
+.sheet {
+  position: relative;
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px), var(--rule) var(--line));
+  background-position: 0 calc(var(--line) * 2.5);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: calc(var(--line) * 1.5) 2rem calc(var(--line) * 1.5) 4.5rem;
+}
+.sheet::before {               /* the red margin line */
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; left: 3rem;
+  border-left: 2px solid var(--ledger-red);
+  opacity: 0.55;
+}
+
+/* ---------- Buttons and forms ---------- */
+.btn {
+  font: inherit; font-weight: 600;
+  border: 0; border-radius: 3px;
+  padding: 0.5rem 1.25rem;
+  cursor: pointer;
+  background: var(--ledger-red); color: #fff;
+}
+.btn:hover { background: var(--ledger-red-deep); }
+.btn:disabled { opacity: 0.6; cursor: progress; }
+.btn-quiet { background: transparent; color: var(--ink); border: 1px solid var(--rule); }
+.btn-quiet:hover { background: var(--wash); }
+
+.field { display: grid; gap: 0.25rem; margin-bottom: 1.25rem; }
+.field label { font-weight: 600; font-size: var(--step--1); }
+.field input {
+  font: inherit; color: var(--ink);
+  border: 0; border-bottom: 2px solid var(--rule);
+  padding: 0.35rem 0.1rem; background: transparent;
+}
+.field input:focus { outline: none; border-bottom-color: var(--marigold); }
+.field-error { color: var(--bad); font-size: var(--step--1); }
+.form-error { color: var(--bad); border-left: 3px solid var(--bad); padding-left: 0.75rem; }
+
+/* ---------- Entry screens (sign in, register) ---------- */
+.entry { display: grid; grid-template-columns: minmax(18rem, 5fr) 7fr; min-height: 100vh; }
+.cover {
+  background: var(--ledger-red);
+  color: #fff;
+  padding: 3rem clamp(1.5rem, 4vw, 4rem);
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.cover .brand { font-size: var(--step-1); font-weight: 800; letter-spacing: 0.02em; }
+.cover h1 { font-size: var(--step-3); max-width: 14ch; margin-top: 2rem; }
+.cover ol { list-style: none; padding: 0; margin: 2rem 0 0; counter-reset: step; }
+.cover li {
+  counter-increment: step;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 0.6rem 0 0.6rem 2.25rem; position: relative;
+}
+.cover li::before { content: counter(step); position: absolute; left: 0; font-weight: 800; color: var(--marigold); }
+.cover small { display: block; opacity: 0.8; max-width: 40ch; line-height: 1.4; margin-top: 2rem; }
+.entry-form { display: grid; place-items: center; padding: 2rem; background: var(--paper); }
+.entry-form form { width: min(26rem, 100%); }
+.entry-form .switch { margin-top: 1.5rem; font-size: var(--step--1); }
+
+/* ---------- App shell ---------- */
+.shell { display: grid; grid-template-columns: 15rem 1fr; min-height: 100vh; }
+.side {
+  background: var(--ledger-red); color: #fff;
+  padding: 1.5rem 1rem; display: flex; flex-direction: column; gap: 1.5rem;
+}
+.side .brand { font-weight: 800; font-size: var(--step-1); padding: 0 0.5rem; }
+.side nav { display: grid; gap: 0.15rem; }
+.side nav a { color: #fff; text-decoration: none; padding: 0.4rem 0.6rem; border-radius: 3px; }
+.side nav a:hover { background: rgba(255, 255, 255, 0.12); }
+.side nav a.active { background: var(--paper); color: var(--ledger-red); font-weight: 600; }
+.side .who { margin-top: auto; font-size: var(--step--1); line-height: 1.4; padding: 0 0.5rem; }
+.side .who strong { display: block; font-size: var(--step-0); }
+.side .who .btn-quiet { color: #fff; border-color: rgba(255, 255, 255, 0.4); margin-top: 0.75rem; }
+.side .who .btn-quiet:hover { background: rgba(255, 255, 255, 0.12); }
+.main { padding: 2rem clamp(1rem, 3vw, 3rem); display: flex; flex-direction: column; gap: 1.5rem; }
+
+/* ---------- Ledger table ---------- */
+.ledger { width: 100%; border-collapse: collapse; }
+.ledger th { text-align: left; font-size: var(--step--1); color: var(--ink-soft); font-weight: 600; padding: 0 0.75rem 0.25rem 0; }
+.ledger td { padding: 0 0.75rem 0 0; height: var(--line); vertical-align: bottom; }
+.ledger td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tag { font-size: var(--step--1); color: var(--ink-soft); }
+
+.next-steps { padding-left: 1.25rem; margin: 0 0 var(--line); }
+.next-steps li { line-height: var(--line); }
+.next-steps li.done { color: var(--ok); }
+
+.disclaimer { font-size: var(--step--1); color: var(--ink-soft); border-top: 1px solid var(--rule); padding-top: 0.75rem; margin-top: auto; max-width: none; }
+.page-status { padding: 3rem; text-align: center; }
+.config-warning { background: #fff7e0; border-left: 4px solid var(--marigold); padding: 0.75rem 1rem; margin-bottom: 1.5rem; }
+
+@media (max-width: 760px) {
+  .entry, .shell { grid-template-columns: 1fr; }
+  .cover { padding: 2rem 1.5rem; }
+  .cover h1 { font-size: var(--step-2); }
+  .cover ol, .cover small { display: none; }
+  .side { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .side nav { display: flex; flex-wrap: wrap; }
+  .side .who { margin-top: 0; margin-left: auto; }
+  .sheet { padding-left: 2.75rem; padding-right: 1rem; }
+  .sheet::before { left: 1.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
