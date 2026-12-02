@@ -20,4 +20,5 @@ MSME compliance readiness platform (MCA project). Design docs in `docs/`. The **
 
 - Server is ESM TypeScript: relative imports end in `.js`. Validate input with zod. Throw `HttpError` for user-facing errors; Express 5 forwards async errors.
 - One router per module under `server/src/modules/<name>/`, mounted in `src/app.ts`.
-- Web visual system is the "bahi-khata ledger" (`web/src/index.css`): ledger red, ink blue, marigold accent, Mukta type, ruled `.sheet` with a red margin. Reuse its classes; don't introduce a new look per page.
+- Landing page (`web/src/landing/`) has its own light 3D theme, scoped under `.lp` (design.md section 15); logo A is the outlined "bizguard" wordmark.
+- App visual system is v3 in `docs/design.md`: dark green-black surfaces, one mint accent (`--mint`), radial glows, honeycomb motif (`components/Honeycomb.tsx`), Inter, two-tone headlines. Reuse the classes in `web/src/index.css` (`btn-*`, `card`, `badge-*`, `table`, `field`); do not add a new look per page.
