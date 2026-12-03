@@ -53,7 +53,7 @@ export function SchemeCard({ s, stateName, onTrack, busy, canEdit }: {
       </div>
       <h3><Link to={`/app/schemes/s/${s.code}`}>{s.shortName && s.shortName !== s.name ? <>{s.shortName}<small>{s.name}</small></> : s.name}</Link></h3>
       <p className="sch-summary">{s.summary}</p>
-      {s.maxBenefit && <p className="sch-max"><strong>Up to:</strong> {s.maxBenefit.replace(/^Up to /i, '')}</p>}
+      {s.maxBenefit && <p className="sch-max">{/^up to /i.test(s.maxBenefit) ? <strong>{s.maxBenefit}</strong> : <><strong>Limit:</strong> {s.maxBenefit}</>}</p>}
       <div className="sch-meta">
         <span className="sch-cat">{CATEGORY_LABEL[s.category] ?? s.category}</span>
         <OpenBadge status={s.openStatus} />
