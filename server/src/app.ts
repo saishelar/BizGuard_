@@ -14,6 +14,7 @@ import { libraryRoutes } from './modules/library/library.routes.js';
 import { notificationRoutes } from './modules/notifications/notifications.routes.js';
 import { taskRoutes } from './modules/tasks/tasks.routes.js';
 import { licenceAdminRoutes, licenceRoutes } from './modules/licences/licences.routes.js';
+import { schemeAdminRoutes, schemeRoutes } from './modules/schemes/schemes.routes.js';
 import { profileRoutes } from './modules/profile/profile.routes.js';
 import { caReviewRoutes, teamRoutes } from './modules/team/team.routes.js';
 
@@ -59,6 +60,8 @@ export function createApp(deps: AppDeps) {
   app.use('/api/applicability', signedIn, applicabilityRoutes());
   app.use('/api/licences/admin', signedIn, licenceAdminRoutes());
   app.use('/api/licences', signedIn, licenceRoutes());
+  app.use('/api/schemes/admin', signedIn, schemeAdminRoutes());
+  app.use('/api/schemes', signedIn, schemeRoutes());
   app.use('/api/tasks', signedIn, taskRoutes());
   app.use('/api/evidence', signedIn, evidenceRoutes());
   app.use('/api/notifications', signedIn, notificationRoutes());

@@ -1,4 +1,4 @@
-import { daysBetween, REMINDER_DAYS } from './renewals.js';
+import { daysBetween, REMINDER_DAYS, SCHEME_CLOSED, type SchemeDates } from './renewals.js';
 
 /** A tracked licence with an expiry date, as the reminder job reads it. */
 export interface ReminderLicence {
@@ -12,7 +12,7 @@ export interface ReminderLicence {
 
 export interface DueNotification {
   orgId: number;
-  kind: 'RENEWAL_REMINDER' | 'LICENCE_EXPIRED';
+  kind: 'RENEWAL_REMINDER' | 'LICENCE_EXPIRED' | 'SCHEME_DATE';
   title: string;
   body: string;
   link: string;
@@ -52,6 +52,32 @@ export function dueReminders(licences: readonly ReminderLicence[], today: string
       title: days === 0 ? `${l.name} expires today` : `${l.name} expires in ${days} day${days === 1 ? '' : 's'}`,
       body: `Expiry date in your register: ${l.expiresOn}. Check the renewal steps with the issuing authority and start early if documents are needed.`,
       dedupeKey: `rem:${l.orgLicenceId}:${l.expiresOn}:${window}`,
+    });
+  }
+  return out;
+}
+
+/** Days before a tracked scheme date when the bell reminds the team. BizGuard policy, not law. */
+export const SCHEME_REMINDER_DAYS = [7, 1] as const;
+
+/**
+ * Reminders for the dates a business set on its tracked schemes (application deadline, follow-up).
+ * One message per window, deduped per date, so changing the date starts fresh.
+ */
+export function dueSchemeReminders(rows: readonly (SchemeDates & { orgId: number })[], today: string): DueNotification[] {
+  const out: DueNotification[] = [];
+  for (const s of rows) {
+    if (!s.nextDate || SCHEME_CLOSED.has(s.status)) continue;
+    const days = daysBetween(today, s.nextDate);
+    if (days < 0) continue;
+    const window = [...SCHEME_REMINDER_DAYS].sort((a, b) => a - b).find((w) => days <= w);
+    if (window === undefined) continue;
+    const what = s.label ?? 'Scheme date';
+    out.push({
+      orgId: s.orgId, kind: 'SCHEME_DATE', link: `/app/schemes/s/${s.schemeCode}`, severity: window <= 1 ? 'risk' : 'warning',
+      title: days === 0 ? `${what} today: ${s.name}` : `${what} in ${days} day${days === 1 ? '' : 's'}: ${s.name}`,
+      body: `Date in your scheme tracker: ${s.nextDate}. Check the official scheme page for the current process and documents.`,
+      dedupeKey: `sch:${s.orgSchemeId}:${s.nextDate}:${window}`,
     });
   }
   return out;

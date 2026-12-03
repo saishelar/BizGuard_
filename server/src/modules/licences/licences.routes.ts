@@ -380,14 +380,17 @@ export function licenceRoutes() {
     const { user, db } = authOf(req);
     const q = calendarQuerySchema.parse(req.query);
     if (daysBetween(q.from, q.to) > 400) throw new HttpError(400, 'Choose a range of at most 400 days');
-    const [lics, reqs, docs, links, tasks] = await Promise.all([
+    const [lics, reqs, docs, links, tasks, schemes, schemeNames] = await Promise.all([
       db.from('org_licence').select('org_licence_id, requirement_code, status, expires_on, application_deadline').eq('org_id', user.orgId).is('archived_at', null),
       db.from('licence_requirement').select('code, name').in('status', ['ACTIVE', 'UNDER_REVIEW']),
       db.from('document').select('document_id, title, expiry_date, review_date').eq('org_id', user.orgId).eq('status', 'ACTIVE'),
       db.from('licence_document').select('document_id, org_licence(requirement_code)').eq('org_id', user.orgId),
       db.from('task').select('task_id, title, due_date, status, org_licence(requirement_code)').eq('org_id', user.orgId),
+      db.from('org_scheme').select('org_scheme_id, scheme_code, status, next_date, next_date_label').eq('org_id', user.orgId).not('next_date', 'is', null),
+      db.from('scheme').select('code, name').in('status', ['ACTIVE', 'CLOSED']),
     ]);
-    for (const r of [lics, reqs, docs, links, tasks]) if (r.error) throw r.error;
+    for (const r of [lics, reqs, docs, links, tasks, schemes, schemeNames]) if (r.error) throw r.error;
+    const schemeName = new Map((schemeNames.data ?? []).map((r) => [r.code as string, r.name as string]));
     const names = new Map((reqs.data ?? []).map((r) => [r.code as string, r.name as string]));
     const codeOf = (x: unknown) => (x as { requirement_code?: string } | null)?.requirement_code ?? null;
     const docLink = new Map((links.data ?? []).map((l) => [l.document_id as number, codeOf(l.org_licence)]));
@@ -404,6 +407,10 @@ export function licenceRoutes() {
         const code = codeOf(t.org_licence);
         return { taskId: t.task_id as number, title: t.title as string, dueDate: t.due_date as string | null, status: t.status as string, link: code ? `/app/licences/r/${code}` : null };
       }),
+      schemes: (schemes.data ?? []).map((s) => ({
+        orgSchemeId: s.org_scheme_id as number, schemeCode: s.scheme_code as string, name: schemeName.get(s.scheme_code as string) ?? (s.scheme_code as string),
+        status: s.status as string, nextDate: s.next_date as string | null, label: s.next_date_label as string | null,
+      })),
     }, q.from, q.to, todayIso());
     res.json({ from: q.from, to: q.to, today: todayIso(), events });
   });

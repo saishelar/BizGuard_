@@ -30,7 +30,7 @@ export function HeaderAlerts() {
   const load = useCallback(() => {
     const today = iso(new Date())
     api<{ events: CalendarEvent[] }>(`/licences/calendar?from=${add(-60)}&to=${add(120)}`).then((r) => {
-      const hard = r.events.filter((e) => e.kind === 'LICENCE_EXPIRY' || e.kind === 'APPLICATION_DEADLINE' || e.kind === 'TASK_DUE' || e.kind === 'DOCUMENT_EXPIRY')
+      const hard = r.events.filter((e) => e.kind === 'LICENCE_EXPIRY' || e.kind === 'APPLICATION_DEADLINE' || e.kind === 'TASK_DUE' || e.kind === 'DOCUMENT_EXPIRY' || e.kind === 'SCHEME_DATE')
       const overdue = hard.filter((e) => e.date < today && e.kind !== 'DOCUMENT_EXPIRY').sort((a, b) => b.date.localeCompare(a.date))[0]
       const upcoming = hard.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0]
       const pick = overdue ?? upcoming

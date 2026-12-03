@@ -45,12 +45,13 @@ export const PILLARS: Pillar[] = [
     key: 'schemes',
     label: 'Schemes',
     title: 'Government scheme intelligence',
-    blurb: 'Find government schemes you may be eligible for, with a pass or fail reason for each criterion.',
+    blurb: 'Find central and state schemes you may be eligible for, with a reason for every check, the documents and the official link.',
     icon: Landmark,
     items: [
-      { label: 'Scheme matching', sub: 'Schemes that may fit your profile' },
-      { label: 'Eligibility reasons', sub: 'Which criteria pass and which fail' },
-      { label: 'Application readiness', sub: 'Documents you still need to apply' },
+      { label: 'Scheme finder', sub: 'Central and state schemes matched to your profile, with reasons', to: '/app/schemes' },
+      { label: 'Schemes by state', sub: 'Browse schemes in all 28 states and 8 union territories', to: '/app/schemes/states' },
+      { label: 'My applications', sub: 'Saved schemes, documents ready and next dates', to: '/app/schemes/tracker', hideFor: ['ADMIN'] },
+      { label: 'Eligibility questions', sub: 'A few optional answers that settle more checks', to: '/app/schemes/quiz', roles: ['OWNER', 'COMPLIANCE_MANAGER'] },
     ],
   },
   {

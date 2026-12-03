@@ -56,7 +56,7 @@ export function effectiveStatus(status: string, expiresOn: string | null, today:
 }
 
 export type CalendarKind =
-  | 'LICENCE_EXPIRY' | 'RENEWAL_REMINDER' | 'APPLICATION_DEADLINE' | 'DOCUMENT_EXPIRY' | 'DOCUMENT_REVIEW' | 'TASK_DUE';
+  | 'LICENCE_EXPIRY' | 'RENEWAL_REMINDER' | 'APPLICATION_DEADLINE' | 'DOCUMENT_EXPIRY' | 'DOCUMENT_REVIEW' | 'TASK_DUE' | 'SCHEME_DATE';
 
 export interface CalendarEvent {
   id: string;
@@ -78,6 +78,8 @@ export interface LicenceDates {
   applicationDeadline: string | null;
 }
 export interface DocumentDates { documentId: number; title: string; expiryDate: string | null; reviewDate: string | null; link: string | null }
+/** A tracked government scheme with the business's own next date (deadline or follow-up). */
+export interface SchemeDates { orgSchemeId: number; schemeCode: string; name: string; status: string; nextDate: string | null; label: string | null }
 export interface TaskDates { taskId: number; title: string; dueDate: string | null; status: string; link: string | null }
 
 const within = (d: string | null, from: string, to: string): d is string => !!d && d >= from && d <= to;
@@ -93,7 +95,7 @@ function severityFor(date: string, today: string): CalendarEvent['severity'] {
  * document expiry and review dates, and open task due dates.
  */
 export function calendarEvents(
-  input: { licences: LicenceDates[]; documents: DocumentDates[]; tasks: TaskDates[] },
+  input: { licences: LicenceDates[]; documents: DocumentDates[]; tasks: TaskDates[]; schemes?: SchemeDates[] },
   from: string,
   to: string,
   today: string,
@@ -125,5 +127,13 @@ export function calendarEvents(
       ev.push({ id: `t-${t.taskId}`, date: t.dueDate, kind: 'TASK_DUE', title: t.title, detail: null, link: t.link, severity: severityFor(t.dueDate, today) });
     }
   }
+  for (const s of input.schemes ?? []) {
+    if (!SCHEME_CLOSED.has(s.status) && within(s.nextDate, from, to)) {
+      ev.push({ id: `s-${s.orgSchemeId}`, date: s.nextDate, kind: 'SCHEME_DATE', title: `${s.label ?? 'Scheme date'}: ${s.name}`, detail: null, link: `/app/schemes/s/${s.schemeCode}`, severity: severityFor(s.nextDate, today) });
+    }
+  }
   return ev.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 }
+
+/** Tracker statuses whose dates no longer need attention. */
+export const SCHEME_CLOSED = new Set(['SANCTIONED', 'REJECTED', 'WITHDRAWN']);

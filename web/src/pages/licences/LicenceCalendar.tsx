@@ -1,4 +1,4 @@
-import { BellRing, CalendarPlus, CalendarClock, ChevronLeft, ChevronRight, ClipboardCheck, FileClock, FileText, Hourglass } from 'lucide-react'
+import { BellRing, CalendarPlus, Landmark, CalendarClock, ChevronLeft, ChevronRight, ClipboardCheck, FileClock, FileText, Hourglass } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ErrorScreen, fullPageError } from '../../components/ErrorScreen'
@@ -18,6 +18,7 @@ const KINDS: { kind: Kind; label: string; icon: ReactNode }[] = [
   { kind: 'DOCUMENT_EXPIRY', label: 'Document expiry', icon: <FileText size={14} /> },
   { kind: 'DOCUMENT_REVIEW', label: 'Review date', icon: <CalendarClock size={14} /> },
   { kind: 'TASK_DUE', label: 'Task due', icon: <ClipboardCheck size={14} /> },
+  { kind: 'SCHEME_DATE', label: 'Scheme date', icon: <Landmark size={14} /> },
 ]
 const ICON = Object.fromEntries(KINDS.map((k) => [k.kind, k.icon])) as Record<Kind, ReactNode>
 const LABEL = Object.fromEntries(KINDS.map((k) => [k.kind, k.label])) as Record<Kind, string>
@@ -27,7 +28,7 @@ const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 /**
  * Unified compliance and licence calendar. Events are derived on the server from licences,
- * documents and tasks; nothing here stores its own dates.
+ * documents, tasks and tracked schemes; nothing here stores its own dates.
  */
 export function LicenceCalendar() {
   useTitle('Calendar')

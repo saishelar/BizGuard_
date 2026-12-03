@@ -25,6 +25,11 @@ import { LicenceNeeds } from './pages/licences/LicenceNeeds'
 import { LicenceRegister } from './pages/licences/LicenceRegister'
 import { LicencesHome } from './pages/licences/LicencesHome'
 import { LicenceSetup } from './pages/licences/LicenceSetup'
+import { SchemeDetail } from './pages/schemes/SchemeDetail'
+import { SchemeQuiz } from './pages/schemes/SchemeQuiz'
+import { SchemeStates } from './pages/schemes/SchemeStates'
+import { SchemeTracker } from './pages/schemes/SchemeTracker'
+import { SchemesHome } from './pages/schemes/SchemesHome'
 import { Privacy, Terms } from './pages/legal'
 import { Onboarding } from './pages/Onboarding'
 import { Team } from './pages/Team'
@@ -76,6 +81,12 @@ export default function App() {
             <Route path="licences/board" element={<LicenceBoard />} />
             <Route path="licences/planner" element={<LicencePlanner />} />
             <Route path="licences/report" element={<LicenceReport />} />
+            <Route path="schemes" element={<SchemesHome />} />
+            <Route path="schemes/states" element={<SchemeStates />} />
+            <Route path="schemes/states/:code" element={<SchemeStates />} />
+            <Route path="schemes/s/:code" element={<SchemeDetail />} />
+            <Route path="schemes/quiz" element={<SchemeQuiz />} />
+            <Route path="schemes/tracker" element={<SchemeTracker />} />
             <Route path="tasks" element={<Tasks />} />
             <Route path="evidence" element={<Evidence />} />
             <Route path="admin" element={<RequireRole roles={['ADMIN']}><AdminRules /></RequireRole>} />

@@ -665,3 +665,9 @@ fieldset.field { border: 0; padding: 0; margin-inline: 0; }
 .pillar li a { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--mint); text-decoration: none; font-weight: 500; }
 .pillar li a:hover { text-decoration: underline; }
 .pillar-note { align-self: flex-start; margin-top: auto; }
+
+/* Password fields use our own show/hide button (PasswordInput). Hide the browser's built-in one
+   (Microsoft Edge / old IE) so only one eye icon appears, and the clear "×" for the same reason. */
+/* Separate rules: a browser drops a whole rule if it doesn't know one of its selectors. */
+input[type='password']::-ms-reveal { display: none; }
+input[type='password']::-ms-clear { display: none; }

@@ -76,7 +76,7 @@ export interface Overview {
 export interface CalendarEvent {
   id: string
   date: string
-  kind: 'LICENCE_EXPIRY' | 'RENEWAL_REMINDER' | 'APPLICATION_DEADLINE' | 'DOCUMENT_EXPIRY' | 'DOCUMENT_REVIEW' | 'TASK_DUE'
+  kind: 'LICENCE_EXPIRY' | 'RENEWAL_REMINDER' | 'APPLICATION_DEADLINE' | 'DOCUMENT_EXPIRY' | 'DOCUMENT_REVIEW' | 'TASK_DUE' | 'SCHEME_DATE'
   title: string
   detail: string | null
   link: string | null
