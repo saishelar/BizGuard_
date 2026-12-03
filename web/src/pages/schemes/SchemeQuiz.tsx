@@ -1,5 +1,5 @@
-import { ArrowRight, Info } from 'lucide-react'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Info } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/context'
 import { ErrorScreen, fullPageError } from '../../components/ErrorScreen'
@@ -9,6 +9,7 @@ import { LoadingScreen } from '../../components/LoadingScreen'
 import { SchemeTabs } from '../../components/SchemeBits'
 import { Checks, Select, YesNo } from '../../components/form/Fields'
 import { useTitle } from '../../components/hooks'
+import { useReveal } from '../../components/motion'
 import { ApiError, api } from '../../lib/api'
 import { toast } from '../../lib/feedback'
 
@@ -50,6 +51,11 @@ export function SchemeQuiz() {
   }, [])
   useEffect(load, [load])
 
+  const root = useRef<HTMLDivElement>(null)
+  useReveal(root, [a])
+  const keys = a ? (Object.keys(a) as (keyof Answers)[]) : []
+  const answered = a ? keys.filter((k) => (Array.isArray(a[k]) ? (a[k] as string[]).length > 0 : a[k] !== null && a[k] !== '')).length : 0
+
   const set = <K extends keyof Answers>(k: K, v: Answers[K]) => setA((cur) => (cur ? { ...cur, [k]: v } : cur))
 
   async function submit(e: FormEvent) {
@@ -77,7 +83,7 @@ export function SchemeQuiz() {
   if (fatal) return <ErrorScreen config={fatal} onRetry={load} />
 
   return (
-    <div className="lic-page sch-page">
+    <div ref={root} className="lic-page sch-page">
       <div className="page-head">
         <div>
           <h1>Scheme eligibility questions</h1>
@@ -90,8 +96,9 @@ export function SchemeQuiz() {
       {a && !canEdit && <p className="sch-muted">Only owners and compliance managers can change these answers.</p>}
       {a && (
         <form className="sch-quiz" onSubmit={submit} noValidate>
-          <fieldset className="card sch-block" disabled={!canEdit}>
+          <fieldset className="card sch-block" disabled={!canEdit} data-reveal>
             <legend>About the founder</legend>
+            <p className="sch-muted sch-legend-sub">Many schemes give a higher rate to women, SC/ST, first-generation and young founders.</p>
             <div className="sch-quiz-grid">
               <div className="field">
                 <label htmlFor="q-age">Founder's age</label>
@@ -113,8 +120,9 @@ export function SchemeQuiz() {
             </div>
           </fieldset>
 
-          <fieldset className="card sch-block" disabled={!canEdit}>
+          <fieldset className="card sch-block" disabled={!canEdit} data-reveal>
             <legend>About the business and the money you need</legend>
+            <p className="sch-muted sch-legend-sub">Subsidies often depend on whether the unit is new, where it is, and what the money pays for.</p>
             <Select id="q-stage" label="Where are you now?" value={a.setupStage ?? ''} onChange={(v) => set('setupStage', v || null)} placeholder="Not answered"
               options={[['planning', 'Planning a new business'], ['operating', 'Already operating']]} help="Many subsidies are only for new units." />
             <Select id="q-area" label="Location" value={a.areaType ?? ''} onChange={(v) => set('areaType', v || null)} placeholder="Not answered"
@@ -141,7 +149,15 @@ export function SchemeQuiz() {
           </fieldset>
 
           <p className="sch-note"><Info size={15} aria-hidden="true" /> Used only to match schemes. Your state, sector, MSME class and Udyam/GST status come from your business profile (<Link to="/app/licences/setup">Set up my business</Link>).</p>
-          {canEdit && <button type="submit" className="btn btn-primary" disabled={busy}>Save and see matches <ArrowRight size={16} /></button>}
+          {canEdit && (
+            <div className="sch-savebar">
+              <div className="sch-savebar-p">
+                <span><b>{answered}</b> of {keys.length} answered</span>
+                <span className="sch-savebar-track" aria-hidden="true"><i style={{ width: `${keys.length ? (answered / keys.length) * 100 : 0}%` }} /></span>
+              </div>
+              <button type="submit" className="btn btn-primary" disabled={busy}>Save and see matches</button>
+            </div>
+          )}
         </form>
       )}
     </div>

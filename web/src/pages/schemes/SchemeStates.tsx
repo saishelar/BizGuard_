@@ -1,4 +1,4 @@
-import { ArrowLeft, ExternalLink, Landmark, MapPin, Search } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Landmark, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../auth/context'
@@ -37,6 +37,7 @@ export function SchemeStates() {
 
   const states = useMemo(() => (opts?.states ?? []).filter((s) => !q.trim() || s.name.toLowerCase().includes(q.trim().toLowerCase())), [opts, q])
   const current = opts?.states.find((s) => s.code === code)
+  const most = Math.max(1, ...(opts?.states ?? []).map((s) => s.schemes))
   const root = useRef<HTMLDivElement>(null)
   useReveal(root, [opts, list, q])
 
@@ -59,7 +60,8 @@ export function SchemeStates() {
 
       {opts && !code && (
         <>
-          <div className="lic-toolbar">
+          <div className="lic-toolbar sch-states-tools">
+            <p className="sch-muted">Bars show how many of each state's own schemes BizGuard lists. Every state also gets the central schemes.</p>
             <label className="lic-search">
               <Search size={16} aria-hidden="true" />
               <span className="sr-only">Search states</span>
@@ -72,15 +74,17 @@ export function SchemeStates() {
             return (
               <section key={kind} className="sch-section">
                 <h2>{kind === 'STATE' ? 'States' : 'Union territories'} <span>{group.length}</span></h2>
-                <div className="sch-states">
+                <ul className="sch-states">
                   {group.map((s) => (
-                    <Link key={s.code} to={`/app/schemes/states/${s.code}`} className="card sch-state" data-reveal>
-                      <MapPin size={18} aria-hidden="true" />
-                      <span className="sch-state-name">{s.name}</span>
-                      <span className="sch-state-n">{s.schemes > 0 ? `${s.schemes} scheme${s.schemes === 1 ? '' : 's'}` : 'Central schemes'}</span>
-                    </Link>
+                    <li key={s.code} data-reveal>
+                      <Link to={`/app/schemes/states/${s.code}`} className={`sch-state${s.schemes ? '' : ' none'}`}>
+                        <span className="sch-state-name">{s.name}</span>
+                        <span className="sch-state-bar" aria-hidden="true"><i style={{ width: `${(s.schemes / most) * 100}%` }} /></span>
+                        <span className="sch-state-n">{s.schemes > 0 ? `${s.schemes} own scheme${s.schemes === 1 ? '' : 's'}` : 'Central schemes only'}</span>
+                      </Link>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </section>
             )
           })}

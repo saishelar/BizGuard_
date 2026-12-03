@@ -1,11 +1,11 @@
-import { ArrowRight, CalendarClock, ExternalLink, FileText, Landmark } from 'lucide-react'
+import { CalendarClock, ExternalLink, FileText, Landmark } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ErrorScreen, fullPageError } from '../../components/ErrorScreen'
 import { LoadError } from '../../components/Feedback'
 import { HexPattern } from '../../components/Honeycomb'
 import { LoadingScreen } from '../../components/LoadingScreen'
-import { OpenBadge, SchemeDisclaimer, SchemeTabs, TrackerBadge } from '../../components/SchemeBits'
+import { OpenBadge, SchemeDisclaimer, SchemeTabs, StageSteps } from '../../components/SchemeBits'
 import { useTitle } from '../../components/hooks'
 import { useReveal } from '../../components/motion'
 import { api } from '../../lib/api'
@@ -51,19 +51,27 @@ export function SchemeTracker() {
         <div className="card empty">
           <HexPattern />
           <p>No schemes saved yet. Open a scheme and choose Save to track documents, dates and your application.</p>
-          <Link className="btn btn-primary btn-sm" to="/app/schemes">Find schemes <ArrowRight size={16} /></Link>
+          <Link className="btn btn-primary btn-sm" to="/app/schemes">Find schemes</Link>
         </div>
       )}
 
       {items && items.length > 0 && (
         <>
           {upcoming.length > 0 && (
-            <section className="sch-upcoming card" aria-label="Next dates">
-              <h2><CalendarClock size={18} aria-hidden="true" /> Coming up</h2>
+            <section className="sch-upcoming" aria-labelledby="sch-up-h">
+              <h2 id="sch-up-h">Coming up</h2>
               <ul>
-                {upcoming.map((i) => (
-                  <li key={i.id}><Link to={`/app/schemes/s/${i.schemeCode}`}><b>{fmtDate(i.nextDate)}</b> {i.nextDateLabel ?? 'Next date'}: {i.shortName ?? i.name}</Link></li>
-                ))}
+                {upcoming.map((i) => {
+                  const d = new Date(`${i.nextDate}T00:00:00`)
+                  return (
+                    <li key={i.id} data-reveal>
+                      <Link to={`/app/schemes/s/${i.schemeCode}`}>
+                        <span className="sch-date" aria-hidden="true"><b>{d.getDate()}</b>{d.toLocaleDateString('en-IN', { month: 'short' })}</span>
+                        <span><strong>{i.nextDateLabel ?? 'Next date'}</strong><small>{i.shortName ?? i.name}, {fmtDate(i.nextDate)}</small></span>
+                      </Link>
+                    </li>
+                  )
+                })}
               </ul>
             </section>
           )}
@@ -80,30 +88,30 @@ export function SchemeTracker() {
               })}
             </div>
           </div>
-          <div className="sch-grid">
+          <ul className="sch-apps">
             {shown.map((i) => (
-              <article key={i.id} className="card sch-card" data-reveal>
-                <div className="sch-card-top">
-                  <TrackerBadge status={i.status} />
+              <li key={i.id} className="sch-app" data-reveal>
+                <div className="sch-app-name">
                   <span className="sch-level">{i.level === 'CENTRAL' ? 'Central' : i.jurisdiction}</span>
+                  <h3><Link className="sch-card-link" to={`/app/schemes/s/${i.schemeCode}`}>{i.shortName ?? i.name}</Link></h3>
+                  {i.shortName && <small>{i.name}</small>}
+                  <OpenBadge status={i.openStatus} />
                 </div>
-                <h3><Link to={`/app/schemes/s/${i.schemeCode}`}>{i.shortName ?? i.name}{i.shortName && <small>{i.name}</small>}</Link></h3>
-                {i.docsTotal > 0 && (
-                  <p className="sch-progress"><span style={{ width: `${Math.round((i.docsReady / i.docsTotal) * 100)}%` }} /><b><FileText size={13} aria-hidden="true" /> {i.docsReady}/{i.docsTotal} documents ready</b></p>
-                )}
-                <dl className="sch-facts">
-                  {i.applicationNo && <><dt>Application no.</dt><dd>{i.applicationNo}</dd></>}
-                  {i.appliedOn && <><dt>Applied on</dt><dd>{fmtDate(i.appliedOn)}</dd></>}
-                  {i.nextDate && <><dt>{i.nextDateLabel ?? 'Next date'}</dt><dd>{fmtDate(i.nextDate)}</dd></>}
-                </dl>
-                <div className="sch-meta"><OpenBadge status={i.openStatus} /></div>
-                <div className="sch-card-actions">
-                  <Link className="btn btn-secondary btn-sm" to={`/app/schemes/s/${i.schemeCode}`}>Open <ArrowRight size={15} /></Link>
-                  {i.applicationUrl && <a className="lic-link" href={i.applicationUrl} target="_blank" rel="noopener noreferrer">Apply site <ExternalLink size={13} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a>}
+                <StageSteps status={i.status} compact />
+                <div className="sch-app-facts">
+                  {i.docsTotal > 0 && (
+                    <p className="sch-progress"><span style={{ width: `${Math.round((i.docsReady / i.docsTotal) * 100)}%` }} /><b><FileText size={13} aria-hidden="true" /> {i.docsReady} of {i.docsTotal} documents ready</b></p>
+                  )}
+                  <dl className="sch-facts">
+                    {i.applicationNo && <><dt>Application no.</dt><dd>{i.applicationNo}</dd></>}
+                    {i.appliedOn && <><dt>Applied on</dt><dd>{fmtDate(i.appliedOn)}</dd></>}
+                    {i.nextDate && <><dt>{i.nextDateLabel ?? 'Next date'}</dt><dd>{fmtDate(i.nextDate)}</dd></>}
+                  </dl>
+                  {i.applicationUrl && <a className="lic-link sch-app-apply" href={i.applicationUrl} target="_blank" rel="noopener noreferrer">Official apply site <ExternalLink size={13} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a>}
                 </div>
-              </article>
+              </li>
             ))}
-          </div>
+          </ul>
           <p className="sch-also"><Landmark size={16} aria-hidden="true" /> Reminders come 7 days and 1 day before each next date, in the bell and on the calendar.</p>
           <SchemeDisclaimer />
         </>

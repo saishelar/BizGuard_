@@ -1,15 +1,16 @@
 import { ArrowLeft, BookmarkPlus, Check, CheckCircle2, CircleHelp, FileText, ListChecks, Plus, ShieldCheck, Trash2, XCircle } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../../auth/context'
 import { ErrorScreen, fullPageError } from '../../components/ErrorScreen'
 import { LoadError, Notice } from '../../components/Feedback'
 import { OfficialLink, VerificationBadge } from '../../components/LicenceBits'
 import { LoadingScreen } from '../../components/LoadingScreen'
-import { OpenBadge, SchemeDisclaimer, SchemeResultBadge, SchemeTabs, TrackerBadge } from '../../components/SchemeBits'
+import { OpenBadge, ReadProgress, SchemeDisclaimer, SchemeResultBadge, SchemeTabs, StageSteps, TrackerBadge } from '../../components/SchemeBits'
 import { DatePicker } from '../../components/form/DatePicker'
 import { Dropdown } from '../../components/form/Dropdown'
 import { useTitle } from '../../components/hooks'
+import { useReveal } from '../../components/motion'
 import { api } from '../../lib/api'
 import { confirmDialog, toast } from '../../lib/feedback'
 import { fmtDate } from '../../lib/licences'
@@ -31,6 +32,8 @@ export function SchemeDetail() {
     api<Detail>(`/schemes/${encodeURIComponent(code)}`).then(setData).catch(setError)
   }, [code])
   useEffect(load, [load])
+  const root = useRef<HTMLDivElement>(null)
+  useReveal(root, [data])
 
   async function track() {
     setBusy(true)
@@ -87,51 +90,68 @@ export function SchemeDetail() {
   const required = match.criteria.filter((c) => c.kind === 'REQUIRED')
   const preferred = match.criteria.filter((c) => c.kind === 'PREFERRED')
   const ready = new Set(tracker?.docsReady ?? [])
+  const met = required.filter((c) => c.met === true).length
+  const failed = required.filter((c) => c.met === false).length
+  const open = required.length - met - failed
+  const tally = [met && `${met} met`, failed && `${failed} not met`, open && `${open} need${open === 1 ? 's' : ''} an answer`].filter(Boolean).join(', ')
 
   return (
-    <div className="lic-page sch-page sch-detail">
-      <div className="page-head">
-        <div>
-          <Link className="sch-back" to={s.level === 'CENTRAL' ? '/app/schemes' : `/app/schemes/states/${s.jurisdiction}`}><ArrowLeft size={15} /> {s.level === 'CENTRAL' ? 'Scheme finder' : `${s.jurisdictionName} schemes`}</Link>
+    <div ref={root} className="lic-page sch-page sch-detail">
+      <ReadProgress />
+      <SchemeTabs />
+      <Link className="sch-back" to={s.level === 'CENTRAL' ? '/app/schemes' : `/app/schemes/states/${s.jurisdiction}`}><ArrowLeft size={15} aria-hidden="true" /> {s.level === 'CENTRAL' ? 'Scheme finder' : `${s.jurisdictionName} schemes`}</Link>
+      <header className={`sch-hero sch-${match.result.toLowerCase()}`}>
+        <div className="sch-hero-main">
+          <p className="sch-level">{s.level === 'CENTRAL' ? 'Central scheme, all India' : `${LEVEL_LABEL[s.level]} scheme, ${s.jurisdictionName}`}</p>
           <h1>{s.name}</h1>
-          <p>{s.summary}</p>
+          <p className="sch-hero-sum">{s.summary}</p>
           <div className="sch-meta">
             <SchemeResultBadge result={match.result} />
             <OpenBadge status={s.openStatus} />
-            <span className="sch-cat">{CATEGORY_LABEL[s.category] ?? s.category}</span>
-            <span className="sch-cat">{s.level === 'CENTRAL' ? 'Central · all India' : `${LEVEL_LABEL[s.level]} · ${s.jurisdictionName}`}</span>
             <VerificationBadge verification={s.verification} date={s.linkCheckedOn} />
           </div>
         </div>
-        {canEdit && !tracker && match.result !== 'OTHER_STATE' && <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={track}><BookmarkPlus size={16} /> Save to My applications</button>}
-        {tracker && <TrackerBadge status={tracker.status} />}
-      </div>
-      <SchemeTabs />
+        <div className="sch-hero-side">
+          <span className="sch-cat">{CATEGORY_LABEL[s.category] ?? s.category}</span>
+          <p className="sch-hero-amt">{s.maxBenefit ?? 'See benefits below'}</p>
+          <p className="sch-muted sch-small">Run by {s.authority}</p>
+          {canEdit && !tracker && match.result !== 'OTHER_STATE' && <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={track}><BookmarkPlus size={16} /> Save to My applications</button>}
+          {tracker && <TrackerBadge status={tracker.status} />}
+        </div>
+      </header>
 
       <div className="sch-columns">
         <div className="sch-main">
-          <section className="card sch-block">
+          <section className="card sch-block" data-reveal>
             <h2>What you can get</h2>
-            {s.maxBenefit && <p className="sch-max-big">{s.maxBenefit}</p>}
             <p>{s.benefits}</p>
             {s.period && <p className="sch-period"><strong>Period:</strong> {s.period}</p>}
-            <p className="sch-authority"><strong>Run by:</strong> {s.authority}</p>
             {s.targetGroups.length > 0 && <div className="sch-groups">{s.targetGroups.map((g) => <span key={g} className="sch-cat">{GROUP_LABEL[g] ?? g}</span>)}</div>}
           </section>
 
-          <section className="card sch-block">
+          <section className="card sch-block" data-reveal>
             <h2><ListChecks size={18} aria-hidden="true" /> Eligibility checks</h2>
             <p className="sch-result-line"><SchemeResultBadge result={match.result} /> <span>{RESULT_META[match.result].hint}</span></p>
+            {required.length > 0 && (
+              <div className="sch-tally">
+                <span className="sch-tally-bar" aria-hidden="true">
+                  {met > 0 && <i className="met" style={{ flexGrow: met }} />}
+                  {open > 0 && <i className="unknown" style={{ flexGrow: open }} />}
+                  {failed > 0 && <i className="fail" style={{ flexGrow: failed }} />}
+                </span>
+                <span>{required.length} check{required.length === 1 ? '' : 's'}: {tally}</span>
+              </div>
+            )}
             {required.length > 0 ? (
               <ul className="sch-checks">
                 {required.map((c) => (
-                  <li key={c.label} className={c.met === true ? 'met' : c.met === false ? 'fail' : 'unknown'}>
+                  <li key={c.label} className={c.met === true ? 'met' : c.met === false ? 'fail' : 'unknown'} data-reveal>
                     {c.met === true ? <CheckCircle2 aria-hidden="true" /> : c.met === false ? <XCircle aria-hidden="true" /> : <CircleHelp aria-hidden="true" />}
                     <div>
                       <strong>{c.label}</strong>
                       <span className="sr-only">{c.met === true ? ' (met)' : c.met === false ? ' (not met)' : ' (needs an answer)'}</span>
                       {c.met === false && c.failText && <small>{c.failText}</small>}
-                      {c.met === null && c.missing.length > 0 && <small>Needs: {c.missing.map((m) => m.label).join(', ')}{canEdit && <> · <Link to="/app/schemes/quiz">Answer</Link></>}</small>}
+                      {c.met === null && c.missing.length > 0 && <small>Needs an answer for {c.missing.map((m) => m.label.toLowerCase()).join(', ')}.{canEdit && <> <Link to="/app/schemes/quiz">Answer the question</Link></>}</small>}
                     </div>
                   </li>
                 ))}
@@ -154,7 +174,7 @@ export function SchemeDetail() {
             <p>{s.eligibility}</p>
           </section>
 
-          <section className="card sch-block">
+          <section className="card sch-block" data-reveal>
             <h2><FileText size={18} aria-hidden="true" /> Documents</h2>
             {documents.length === 0 ? (
               <p className="sch-muted">The document list for this scheme is not verified yet. Check the official page or ask the implementing office.</p>
@@ -181,7 +201,7 @@ export function SchemeDetail() {
             )}
           </section>
 
-          <section className="card sch-block">
+          <section className="card sch-block" data-reveal>
             <h2>How to apply</h2>
             {s.howToApply && <p>{s.howToApply}</p>}
             <div className="sch-links">
@@ -230,6 +250,7 @@ function TrackerPanel({ tracker, docs, canEdit, busy, onSave, onRemove }: {
       onSave({ status, applicationNo: applicationNo || null, appliedOn: appliedOn || null, nextDate: nextDate || null, nextDateLabel: nextDateLabel || null, notes: notes || null })
     }}>
       <h2>My application</h2>
+      <StageSteps status={tracker.status} />
       {docs > 0 && <p className="sch-progress"><span style={{ width: `${Math.round((tracker.docsReady.length / docs) * 100)}%` }} /><b>{tracker.docsReady.length}/{docs} documents ready</b></p>}
       <Dropdown id="trk-status" label="Status" value={status} onChange={(v) => setStatus(v as TrackerStatus)} disabled={!canEdit}
         options={TRACKER_ORDER.map((t) => ({ value: t, label: TRACKER_LABEL[t] }))} />
