@@ -14,6 +14,8 @@ import { confirmDialog, toast } from '../../lib/feedback'
 import { supabase } from '../../lib/supabase'
 import { scanCertificate, type CertSuggestion } from '../../lib/certScan'
 import { daysText, fmtDate, LEVEL_LABEL, LIFECYCLE, STATUS_LABEL, type Instance, type LicenceResult, type Reason } from '../../lib/licences'
+import { LoadingScreen } from '../../components/LoadingScreen'
+import { Dropdown } from '../../components/form/Dropdown'
 
 interface Requirement {
   code: string; version: number; name: string; kind: string; category: string; subcategory: string | null; level: keyof typeof LEVEL_LABEL
@@ -75,7 +77,7 @@ export function LicenceDetail() {
   const fatal = fullPageError(error)
   if (fatal) return <ErrorScreen config={fatal} onRetry={load} />
   if (error) return <LoadError error={error} what="this licence" onRetry={load} />
-  if (!d) return <><div className="skeleton lic-skel-hero" /><div className="skeleton ap-skel" /></>
+  if (!d) return <LoadingScreen inline label="Opening this licence" sub="Loading the record, documents and dates" />
 
   const r = d.requirement
   const inst = d.instance
@@ -329,12 +331,8 @@ function RecordPanel({ inst, record, canEdit, onSaved }: { inst: Instance; recor
         </div>
       )}
       <form className="form-grid lic-form" onSubmit={save} noValidate>
-        <div className="field">
-          <label htmlFor="lic-status">Status</label>
-          <select id="lic-status" value={f.status} onChange={(e) => set('status')(e.target.value)} disabled={!canEdit}>
-            {LIFECYCLE.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-          </select>
-        </div>
+        <Dropdown id="lic-status" label="Status" value={f.status} onChange={(v) => set('status')(v)} disabled={!canEdit}
+          options={LIFECYCLE.map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />
         <div className="field">
           <label htmlFor="lic-number">Licence / registration number</label>
           <input id="lic-number" value={f.licenceNumber} onChange={(e) => set('licenceNumber')(e.target.value)} maxLength={80} disabled={!canEdit} />

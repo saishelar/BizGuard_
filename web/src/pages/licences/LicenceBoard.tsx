@@ -12,6 +12,8 @@ import { api } from '../../lib/api'
 import { toast } from '../../lib/feedback'
 import { LEVEL_LABEL, STATUS_LABEL, type LicenceItem } from '../../lib/licences'
 import { useOverview } from './LicencesHome'
+import { LoadingScreen } from '../../components/LoadingScreen'
+import { Dropdown } from '../../components/form/Dropdown'
 
 /** Board columns. Dropping a card sets the first status of its column. */
 const COLUMNS: { key: string; title: string; hint: string; statuses: string[] }[] = [
@@ -76,7 +78,7 @@ export function LicenceBoard() {
       </div>
 
       {!!error && <LoadError error={error} what="your licences" onRetry={load} />}
-      {!data && !error && <div className="skeleton ap-skel" />}
+      {!data && !error && <LoadingScreen inline label="Loading the tracker" sub="Sorting your applications by stage" />}
 
       {data && items.length === 0 && (
         <div className="card empty">
@@ -120,12 +122,8 @@ export function LicenceBoard() {
                         )}
                         {inst.expiresOn && <ExpiryBadge state={inst.expiry.state} daysLeft={inst.expiry.daysLeft} />}
                         {canEdit && (
-                          <label className="lic-card-move">
-                            <span className="sr-only">Move {i.name} to</span>
-                            <select value={c.key} onChange={(e) => void move(i.code, e.target.value)}>
-                              {COLUMNS.map((x) => <option key={x.key} value={x.key}>{x.key === c.key ? `Move… (${x.title})` : x.title}</option>)}
-                            </select>
-                          </label>
+                          <Dropdown compact hideLabel className="lic-card-move" id={`mv-${i.code}`} label={`Move ${i.name} to`} value="" placeholder="Move to…"
+                            onChange={(v) => void move(i.code, v)} options={COLUMNS.filter((x) => x.key !== c.key).map((x) => ({ value: x.key, label: x.title }))} />
                         )}
                       </li>
                     )

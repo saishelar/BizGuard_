@@ -9,6 +9,7 @@ import { useTitle } from '../components/hooks'
 import { Badge } from '../components/StatusBadge'
 import { api, ApiError, ROLE_LABEL, type Role } from '../lib/api'
 import { confirmDialog, toast } from '../lib/feedback'
+import { LoadingScreen } from '../components/LoadingScreen'
 
 type CaStatus = 'none' | 'pending' | 'verified' | 'rejected'
 interface Member { user_id: string; name: string; username: string | null; role: Role; ca_verification: CaStatus; created_at: string }
@@ -65,7 +66,7 @@ export function Team() {
       {me.user.role === 'CONSULTANT' && data && <CaMembershipCard status={data.me.caVerification} onSaved={load} />}
       {isOwner && <InviteForm onSent={load} />}
 
-      {!data && !error && [0, 1, 2].map((i) => <div className="skeleton" key={i} />)}
+      {!data && !error && <LoadingScreen inline label="Loading your team" sub="Members and pending invites" />}
       {data && (
         <>
           <h2 className="team-h2">Members <span className="muted">{data.members.length}</span></h2>

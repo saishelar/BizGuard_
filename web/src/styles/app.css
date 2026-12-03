@@ -70,6 +70,10 @@
     radial-gradient(700px 500px at 10% 100%, rgba(72, 18, 100, 0.08), transparent 70%),
     #d8ffe5;
 }
+/* In-page variant (inside the app frame): transparent, shorter, no logo. */
+.load-screen.inline { min-height: min(62vh, 560px); background: transparent; padding: 2.5rem 1rem; isolation: auto; }
+.load-screen.inline .load-card { box-shadow: 0 24px 50px -32px rgba(58, 13, 83, 0.3); }
+.lt .load-screen.inline .load-title { font-family: var(--serif); font-weight: 600; }
 .load-leaves { top: 0; height: 100%; opacity: 0.55; }
 .lt .load-logo { position: absolute; top: 1.6rem; left: 50%; translate: -50% 0; color: #481264; font-size: 1.25rem; }
 .load-card {

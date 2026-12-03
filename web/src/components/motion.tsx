@@ -38,30 +38,32 @@ export function useReveal(root: RefObject<HTMLElement | null>, deps: unknown[] =
 export function CountUp({ value, duration = 900, className }: { value: number; duration?: number; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null)
   const shown = useRef(0)
+  const seen = useRef(false)
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    if (reducedMotion()) { shown.current = value; el.textContent = String(value); return }
+    const show = (v: number) => { shown.current = v; el.textContent = String(v) }
+    if (reducedMotion()) { show(value); return }
     let raf = 0
     const from = shown.current
     const run = () => {
       const t0 = performance.now()
       const tick = (t: number) => {
         const p = Math.min(1, (t - t0) / duration)
-        const eased = 1 - Math.pow(1 - p, 3)
-        const v = Math.round(from + (value - from) * eased)
-        shown.current = v
-        el.textContent = String(v)
+        show(Math.round(from + (value - from) * (1 - Math.pow(1 - p, 3))))
         if (p < 1) raf = requestAnimationFrame(tick)
       }
       raf = requestAnimationFrame(tick)
     }
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { run(); io.disconnect() } }, { threshold: 0.3 })
+    // First time: wait until it scrolls into view. Later changes animate straight away.
+    if (seen.current) { run(); return () => cancelAnimationFrame(raf) }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { seen.current = true; run(); io.disconnect() } }, { threshold: 0.3 })
     io.observe(el)
     return () => { io.disconnect(); cancelAnimationFrame(raf) }
   }, [value, duration])
-  // Screen readers get the final value straight away.
-  return <span className={className}><span ref={ref} aria-hidden="true">{shown.current}</span><span className="sr-only">{value}</span></span>
+  // The visible number is written only by the effect (React renders a constant "0" there, so a
+  // re-render mid-animation cannot freeze it on an in-between value). Screen readers get the final value.
+  return <span className={className}><span ref={ref} aria-hidden="true">0</span><span className="sr-only">{value}</span></span>
 }
 
 /**

@@ -9,9 +9,11 @@ export interface Option { value: string; label: string; hint?: string; icon?: Re
  * Accessible combobox pattern: the trigger is a button with aria-haspopup="listbox";
  * the list supports arrow keys, Home/End, Enter/Space, Escape and type-ahead.
  * Long lists (more than 8 options) get a search box at the top.
+ * `compact` is the small inline version for filters, table rows and cards: no field spacing,
+ * and `hideLabel` keeps the label for screen readers only.
  */
 export function Dropdown({
-  id, label, value, onChange, options, error, placeholder = 'Choose…', clearable, disabled, help,
+  id, label, value, onChange, options, error, placeholder = 'Choose…', clearable, disabled, help, compact, hideLabel, className,
 }: {
   id: string
   label: ReactNode
@@ -24,6 +26,9 @@ export function Dropdown({
   clearable?: boolean
   disabled?: boolean
   help?: string
+  compact?: boolean
+  hideLabel?: boolean
+  className?: string
 }) {
   const listId = useId()
   const root = useRef<HTMLDivElement>(null)
@@ -93,8 +98,8 @@ export function Dropdown({
 
   const errId = `${id}-error`
   return (
-    <div className={`field dd${open ? ' open' : ''}`} ref={root}>
-      <label id={`${id}-label`} htmlFor={id}>{label}</label>
+    <div className={`${compact ? 'dd dd-compact' : 'field dd'}${open ? ' open' : ''}${className ? ` ${className}` : ''}`} ref={root}>
+      <label id={`${id}-label`} htmlFor={id} className={hideLabel ? 'sr-only' : undefined}>{label}</label>
       {help && <p className="help">{help}</p>}
       <button
         id={id} ref={trigger} type="button" className={`dd-trigger${selected ? ' has-value' : ''}`} disabled={disabled}

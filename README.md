@@ -1,52 +1,121 @@
 # BizGuard
 
-Evidence-driven MSME compliance and readiness platform. From one business profile, it shows which requirements and schemes may apply, what proof is missing, and what to fix first.
+Evidence-driven compliance and readiness platform for Indian MSMEs. From one business profile it shows which frameworks, laws and licences **may** apply and why, what proof is missing, what is due for renewal, and what to fix first.
 
 > BizGuard assesses readiness. It never certifies that a business is compliant and is not legal advice.
 
-MCA final project, two semesters. Design documents are in [`docs/`](docs/). The stack follows the Phase 1 documentation pack v2: **React + TypeScript, Node.js + Express, Supabase** (Auth, PostgreSQL with row-level security, Storage). The Python AI service is Semester 2.
+MCA final project (two semesters). Design documents are in [`docs/`](docs/).
 
-## Layout
+## Features
+
+| Area | What it does |
+|---|---|
+| **Compliance & readiness** | Applicability results with reasons, frameworks library, DPDP law pages (`/dpdp`), evidence uploads, readiness score (weights 3/2/1), gaps, tasks |
+| **Licences & registrations** | "Set up my business" wizard with a live radar preview, what you need (central + Maharashtra + Karnataka), licence register, tracker board, renewal calendar with `.ics` export, expansion planner, printable report, certificate PDF scan |
+| **Alerts** | Renewal reminders (90/60/30/7 days), expiry and "what changed" alerts in the header bell, optional emails |
+| **Accounts & security** | Email or username sign-in, Google sign-in, email code at sign-up, two-step verification (TOTP), team invites, roles (Owner, Compliance manager, Employee, CA/Consultant, Admin), row-level security per business |
+| **Schemes** | Government scheme matching (Semester 2) |
+
+## Tech stack
+
+- **Web:** React 19, TypeScript, Vite, React Router, GSAP, Three.js (landing page), pdf.js (certificate scan), lucide-react icons
+- **API:** Node.js, Express 5, TypeScript, zod validation, helmet, express-rate-limit, nodemailer
+- **Database & auth:** Supabase (PostgreSQL with row-level security, Auth, Storage)
+- **Tests:** Vitest + Supertest
 
 ```
-docs/       Synopsis, documentation pack, final draft, presentation
-supabase/   SQL: schema, row-level security, storage bucket, library seed
-server/     Express API (TypeScript): auth, roles, library, rules engine, scoring
-web/        React + TypeScript app (Vite)
+docs/       Synopsis, documentation pack, presentation, design notes, email templates
+supabase/   SQL migrations (schema, security policies, seed content) and seed.sql
+server/     Express API (TypeScript): auth, rules engines, licences, tasks, evidence, notifications
+web/        React app (Vite)
 ```
 
-### Server modules (`server/src`)
+## What you need to install
 
-| Path | What it holds | Status |
+| Tool | Version | Notes |
 |---|---|---|
-| `engine/applicability.ts` | Rules engine: profile + stored rules → label and reasons (section 9) | Done, tested |
-| `engine/readiness.ts` | Readiness % and gap ranking (section 10) | Done, tested |
-| `engine/identifiers.ts` | PAN / GSTIN / Udyam format checks (FR6) | Done, tested |
-| `middleware/auth.ts` | Supabase token check, `requireRole` RBAC (FR2) | Done, tested |
-| `modules/auth` | Register organisation + owner (FR1), `/me` | Done |
-| `modules/library` | Read frameworks, requirements, evidence types | Done |
-| `modules/admin` | Admin-only rules view (UC4 grows here) | Started |
-| `modules/team` | Members, owner invites, removing people, CA verification | Done, tested |
-| `modules/profile`, `applicability`, `evidence`, `readiness`, `tasks` | Demo flow, see schedule below | To do |
+| [Node.js](https://nodejs.org/) | **20 or later** (LTS recommended) | Comes with npm |
+| [Git](https://git-scm.com/) | any recent | To clone the repo |
+| A [Supabase](https://supabase.com/) project | free plan is enough | Region Mumbai (`ap-south-1`) is closest for India |
 
-## One-time setup
+All JavaScript dependencies are installed with `npm install` (see below); nothing needs to be installed globally.
 
-You need Node.js 20 or later and a free Supabase project.
+## Setup
 
-1. **Create a Supabase project** at supabase.com (free plan, region Mumbai is closest). Keep the database password you choose.
-2. **Fill in the keys.** `server/.env` and `web/.env.local` already exist as empty copies of the examples (both are git-ignored).
-   - `server/.env`: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (Project Settings → API Keys), `SUPABASE_DB_URL` (the **Connect** button → Session pooler, with your database password) and a `DEMO_PASSWORD`.
-   - `web/.env.local`: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` only. Never put the service-role key or database URL here.
-3. **Install, build the database and create demo accounts.**
-   ```powershell
-   cd server; npm install; npm run db:setup; npm run seed:demo-users; npm run db:check
-   ```
-   ```powershell
-   cd web; npm install
-   ```
-   `db:setup` runs every file in `supabase/migrations` in order, then `supabase/seed.sql`, each once and in its own transaction, and records them in `bizguard_meta.applied_sql`. `npm run db:setup -- --status` lists what is applied. If you prefer, paste the same files in order into the Supabase SQL editor instead, then run `npm run db:setup -- --baseline` once so later runs only apply new files.
-   `db:check` confirms the keys, tables, seed data, storage bucket and auth settings, and says what to fix.
-   `seed:demo-users` creates one account per role, all using `DEMO_PASSWORD`: `admin@bizguard.test` (username `admin`), `owner@demo.bizguard.test` (`demo.owner`), `manager@demo.bizguard.test` (`demo.manager`) and `employee@demo.bizguard.test` (`demo.employee`). The owner, manager and employee accounts belong to a sample textiles business.
+### 1. Clone and install
+
+```powershell
+git clone https://github.com/saishelar/BizGuard_.git
+cd BizGuard_
+```
+
+```powershell
+cd server; npm install
+```
+
+```powershell
+cd web; npm install
+```
+
+### 2. Add your keys (never commit them)
+
+Copy the example files and fill them in. Both copies are git-ignored.
+
+```powershell
+Copy-Item server/.env.example server/.env
+```
+
+```powershell
+Copy-Item web/.env.example web/.env.local
+```
+
+**`server/.env`**
+
+| Variable | Where to find it |
+|---|---|
+| `SUPABASE_URL` | Supabase → Project Settings → Data API → Project URL |
+| `SUPABASE_ANON_KEY` | Project Settings → API Keys → anon / publishable key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Project Settings → API Keys → service_role / secret key (**server only**) |
+| `SUPABASE_DB_URL` | **Connect** button → Session pooler, with your database password |
+| `DEMO_PASSWORD` | Any password (10+ characters) for the demo accounts |
+| `WEB_ORIGIN`, `PORT` | Defaults work locally (`http://localhost:5173`, `4000`) |
+| `SMTP_*`, `MAIL_FROM` | Optional: lets BizGuard email invites and renewal reminders (see below). Leave empty to keep them in the app only |
+| `REMINDER_JOB` | Optional: `off` stops the 6-hourly reminder job |
+
+**`web/.env.local`**
+
+| Variable | Value |
+|---|---|
+| `VITE_SUPABASE_URL` | Same as `SUPABASE_URL` |
+| `VITE_SUPABASE_ANON_KEY` | Same as `SUPABASE_ANON_KEY` |
+| `VITE_EMAIL_OTP_LENGTH` | Optional, default `8`: must match Supabase's Email OTP Length |
+
+Never put the service-role key, the database URL or SMTP passwords in `web/.env.local`: everything there is sent to the browser.
+
+### 3. Build the database and demo accounts
+
+```powershell
+cd server; npm run db:setup; npm run seed:demo-users; npm run db:check
+```
+
+- `db:setup` runs each file in `supabase/migrations` in order, then `supabase/seed.sql`, once each and in its own transaction (tracked in `bizguard_meta.applied_sql`). `npm run db:setup -- --status` lists what is applied.
+- `seed:demo-users` creates one account per role, all with `DEMO_PASSWORD`: `admin@bizguard.test` (username `admin`), `owner@demo.bizguard.test` (`demo.owner`), `manager@demo.bizguard.test` (`demo.manager`), `employee@demo.bizguard.test` (`demo.employee`). These need no email confirmation.
+- `db:check` confirms keys, tables, seed data, the storage bucket and auth settings, and says what to fix.
+
+### 4. Supabase dashboard settings
+
+| Setting | Where | Value |
+|---|---|---|
+| Confirm email | Authentication → Sign In / Providers → Email | **On** (the sign-up code depends on it) |
+| Email OTP length | same page | `8` (or change `VITE_EMAIL_OTP_LENGTH` to match) |
+| Confirm signup template | Authentication → Emails → Confirm signup | Subject `Your BizGuard code: {{ .Token }}`, body from [`docs/email-templates/confirm-signup.html`](docs/email-templates/confirm-signup.html) |
+| Reset password template | Authentication → Emails → Reset password | Body from [`docs/email-templates/reset-password.html`](docs/email-templates/reset-password.html) |
+| Site URL and redirects | Authentication → URL Configuration | Site URL `http://localhost:5173`; Redirect URLs `http://localhost:5173/**` (add your live URL later) |
+| Two-step verification | Authentication → Multi-Factor | TOTP **on** |
+| Google sign-in (optional) | Authentication → Providers → Google | Client ID and secret; redirect `http://localhost:5173/auth/callback` |
+| Custom SMTP | Authentication → Emails → SMTP Settings | Needed for real users: Supabase's built-in sender only reaches project members, about 2 emails an hour |
+
+**SMTP that works without your own domain (development):** Gmail with an [app password](https://myaccount.google.com/apppasswords) (needs 2-Step Verification on the Google account): host `smtp.gmail.com`, port `587`, username and sender = your Gmail address, password = the app password. Put the same values in Supabase's SMTP settings and in `server/.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`). For production use a provider such as Brevo or Resend with your own verified domain.
 
 ## Run
 
@@ -60,74 +129,43 @@ cd server; npm run dev
 cd web; npm run dev
 ```
 
-Open http://localhost:5173. The web app proxies `/api` to the API on port 4000.
+Open http://localhost:5173. The web app proxies `/api` to the API on port 4000. Sign in with a demo account, or sign up (you will get an email code if SMTP is set up).
 
-## Test
+## Test and build
 
 ```powershell
-cd server; npm test
+cd server; npm test; npm run typecheck
 ```
 
-The tests map to the test plan in documentation pack section 12. They cover T1 and T2 (sign-in success and refusal), T4 (employee blocked from admin), T6 (identifier and profile formats), T7, T8 and T9 (rules engine), and T10 and T11 (56% worked example, expired evidence scores 0), plus security checks: injection-style input, unknown fields, missing consent, identical messages for unknown accounts, rate limiting, malformed and oversized requests, and security headers. T5 (tenant isolation) is enforced by row-level security; an end-to-end test against Supabase is still to write.
+```powershell
+cd web; npm run build
+```
 
-## Sign-in, sign-up and Google
+The server tests cover sign-in and refusal, roles, identifier formats (PAN / GSTIN / Udyam), the applicability and licence rules engines, the readiness score (56% worked example), reminders, one-time code lengths, and security checks (unknown fields, injection-style input, rate limits, identical messages for unknown accounts, security headers).
 
-- **Sign-up** is a 5-step flow: step 1 is the account (name, username, email, password, role, plus required Terms of Use and Privacy Notice consent), then the onboarding wizard at `/app/onboarding` collects business basics, data and systems, then money and registrations and ownership details (the last two can be skipped).
-- **Sign-in** accepts an email or a username. Email sign-in goes straight to Supabase Auth; username sign-in goes through `POST /api/auth/login`, which finds the email server-side so emails are never exposed.
-- **Google**: in Supabase go to Authentication → Providers → Google, add a Google OAuth client ID and secret, and add `http://localhost:5173/auth/callback` (and your live URL) under Authentication → URL Configuration → Redirect URLs. New Google users land on `/complete-signup` to choose a role and accept the terms; a username is generated if they skip it.
-- **Team invites**: sign-up creates a business owner only. Compliance managers, employees and CAs / consultants join through an invite: the owner opens **Team** (`/app/team`), enters an email and role, and copies the link (`/join#t=...`). The link is shown once, works once, expires after 7 days and only for that email; the database keeps just a SHA-256 hash of the token, and the token sits after `#` so it never reaches server logs. BizGuard does not email the link yet: the owner sends it themselves. Picking Employee or CA on the sign-up page without an invite shows "Ask your business owner to invite you".
-- **Consultants are read-only**: restrictive RLS policies stop the `CONSULTANT` role from writing the business profile, documents, evidence, tasks or evidence files, even with a direct database call.
-- **CA verification**: a consultant can enter their 6-digit ICAI membership number on the Team page. A BizGuard admin checks it by hand against ICAI's member records and marks it verified or rejected on the Rules library page; only then do clients see a "Verified CA" badge. It confirms the number, not the quality of advice. (A later option: check a UDIN on each signed document.)
-- **One business per account** for now. A CA advising several businesses needs a separate account (email) per business until a membership table is added.
-- **Apple** shows as "Coming soon". Sign in with Apple needs a paid Apple Developer Program membership; planned for Semester 2.
-- **Password reset** uses Supabase's emailed link back to `/reset-password`; add that URL to the redirect list as well.
-
-## Email codes, two-step verification and passkeys
-
-Order of sign-in methods: password, then Google, then the 6-digit email code at sign-up, then 2FA (TOTP), with passkeys planned.
-
-- **Email code at sign-up.** With Confirm email on, `POST /api/auth/register` returns `needsVerification: true` and the page asks for the 6-digit code from the email (`POST /api/auth/verify-email`). "Resend code" (`POST /api/auth/resend-code`) waits 30 seconds between sends. Signing in with an unconfirmed email sends a fresh code and shows the same step.
-  - In Supabase, Authentication → Emails → **Confirm signup**: put `{{ .Token }}` in the template so the email shows the code (not only a link).
-  - Supabase's built-in email sender allows only a few emails an hour. Set up **custom SMTP** (Authentication → Emails → SMTP settings) before a demo with many sign-ups, and keep using the pre-created demo accounts, which need no email.
-- **Two-step verification (TOTP).** Users turn it on at `/app/security`: scan the QR code with Google Authenticator or similar, then confirm a code. From then on sign-in asks for a code at `/verify-2fa`. Codes are checked through `POST /api/auth/mfa/verify`, so the server's rate limit applies.
-  - Enable it in Supabase: Authentication → Multi-Factor → **TOTP** on.
-  - No recovery codes yet. If someone loses their phone, an admin deletes the factor in the Supabase dashboard (Authentication → Users → the user → Multi-factor) or with the admin API, and the user sets it up again.
-  - Google sign-in skips the password but still asks for the 2FA code if 2FA is on.
-- **Enforced in the database.** Migration `20261203000002_mfa_aal2.sql` adds restrictive RLS policies: users who have 2FA on see their business data only in a 2FA-verified session (`aal2`), and deleting documents and evidence files always needs `aal2`. The API also has `requireAal2()` for sensitive routes. Viva line: *"sensitive actions require 2FA, and that is enforced in the database, not just the UI."*
-- **Passkeys** show as "Coming soon", and the button appears only in browsers that support them.
-- **OTP rate limits:** 5 wrong email codes per email and IP per 10 minutes (30 per IP); 1 resend per 30 seconds and 5 per hour per email; 5 wrong 2FA codes per factor and IP per 5 minutes. Wrong, expired and malformed codes all get the same message.
-
-### Supabase settings to turn on before real users
-
-- Authentication → Providers → Email: enable **Confirm email** (the demo creates accounts pre-confirmed).
-- Authentication → Policies: enable **leaked password protection** and a minimum length of 10.
-- Authentication → Attack protection: consider **CAPTCHA** on sign-up and sign-in.
-- Note: username sign-ins go through the server, so Supabase sees one IP for them; its per-IP auth limits apply to that traffic. The server has its own per-username and per-IP limits.
+In development, http://localhost:5173/states shows every error page (404/403/500/503), toast, dialog and the loading screen.
 
 ## How security is layered
 
-- **Passwords:** Supabase Auth hashes and stores them. The API never sees a stored password (NFR1).
-- **Roles:** `requireRole(...)` on API routes (FR2), and the same checks in RLS policies.
-- **Tenants:** every tenant table has `org_id`. The API queries Supabase *with the user's own token*, so row-level security limits every read and write to the user's organisation (NFR2). The service-role key is used only for registration, token checks and seeding.
-- **SQL injection:** there is no hand-written SQL in the API. All database calls go through supabase-js/PostgREST, which sends values as parameters, never as SQL text. Every request body is checked by a strict zod schema (unknown fields rejected, lengths capped, choices from closed lists), and the database repeats the key checks with constraints (for example, usernames must match `^[a-z0-9][a-z0-9._]{1,18}[a-z0-9]$`).
-- **Brute force and abuse:** sign-in is limited to 5 failed attempts per username and IP per 15 minutes, 30 per IP; sign-up to 10 per IP per hour; the whole API to 300 requests per minute.
-- **Account discovery:** failed sign-ins and password-reset requests give the same message whether or not the account exists, and username sign-in always performs a real check so response time doesn't reveal it.
-- **Consent (DPDP):** acceptance of the Terms of Use and Privacy Notice is required, stored in `consent_record` with the document version and time; optional sensitive details (women-led, social category) are recorded separately and used only for scheme matching.
-- **Headers and inputs:** helmet sets security headers (the API's CSP forbids everything since it only returns JSON); CORS allows only the web app's origin; request bodies are JSON-only and capped at 100 KB; errors never include stack traces or SQL.
-- **Browser:** React escapes all text, so user input can't inject scripts; sign-in uses the PKCE flow; only same-site paths are accepted as redirects after sign-in.
-- **Files:** the private `evidence` bucket stores objects under `<org_id>/…`, and storage policies check the folder against the user's organisation (NFR3).
+- **Secrets:** keys live only in `server/.env` and `web/.env.local`, which git ignores. The browser only ever gets the public anon key.
+- **Passwords:** hashed and stored by Supabase Auth; the API never sees a stored password.
+- **Tenants:** every business table has `org_id`, and the API queries Supabase with the user's own token, so row-level security limits every read and write to that business. The service-role key is used only for registration, token checks, the reminder job and seed scripts.
+- **Sensitive actions:** restrictive policies require a 2FA-verified session (`aal2`) for deletes and, once 2FA is on, for business data, enforced in the database, not just the UI.
+- **Input:** every request body passes a strict zod schema; no hand-written SQL in the API (supabase-js only).
+- **Abuse:** rate limits on sign-in, sign-up, email codes, 2FA codes and the whole API; one generic message for failed sign-ins and wrong codes.
+- **Team access:** others join only through owner invites; only a hash of each invite token is stored. Consultants are read-only by database policy.
+- **Files:** private `evidence` bucket with folders per business, signed upload URLs, and a server-side check before a file is linked.
 
 ## Content rule
 
-Every requirement in `supabase/seed.sql` is a **draft in our own words** (`status = DRAFT_UNVERIFIED`). Check each one against its official source (section 13 of the pack), then fill `source_url`, `version` and `last_verified` and set `status = 'ACTIVE'`.
+Seeded requirements and licence data are **drafts in our own words** (`DRAFT_UNVERIFIED` / `NEEDS_VERIFICATION`). Links are stored only after the official page was checked. Verify each item against its official source before relying on it.
 
-## Schedule to the 7 Dec demo
+## Troubleshooting
 
-| Day | Focus | State |
-|---|---|---|
-| Wed 2 Dec | Supabase + Express setup, login, roles, tables, seed data | Scaffolded (this commit) |
-| Thu 3 Dec | Profile form, applicability rules, results page with reasons | Engine ready |
-| Fri 4 Dec | Requirements per framework, document upload, evidence linking | Schema + bucket ready |
-| Sat 5 Dec | Gap analysis, readiness score, tasks, dashboard | Scoring ready |
-| Sun 6 Dec | Bugs, sample data, test cases, backup video, slides | |
-| Mon 7 Dec | Rehearse and present | |
+| Problem | Fix |
+|---|---|
+| Sign-up email has a link, not a code | Paste the Confirm signup template (step 4) |
+| Code email never arrives | Set up custom SMTP; check the provider's logs (e.g. a blocked sender) |
+| Code is refused | The box count must match Supabase's Email OTP Length (`VITE_EMAIL_OTP_LENGTH`) |
+| Password reset link opens a broken page | Add `http://localhost:5173/**` to Redirect URLs and set the Site URL |
+| Pages show 503 | The API can't reach Supabase: check `server/.env` and run `npm run db:check` |

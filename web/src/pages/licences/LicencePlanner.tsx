@@ -13,6 +13,7 @@ import { api } from '../../lib/api'
 import { confirmDialog, toast } from '../../lib/feedback'
 import { STATES } from '../../lib/india'
 import { LEVEL_LABEL, RESULT_META, type LicenceResult } from '../../lib/licences'
+import { Dropdown } from '../../components/form/Dropdown'
 
 type Answers = Record<string, unknown>
 interface Options { activities: { code: string; sector_code: string; name: string }[]; jurisdictions: { name: string; coverage: string }[] }
@@ -123,7 +124,7 @@ export function LicencePlanner() {
   const fatal = fullPageError(error)
   if (fatal) return <ErrorScreen config={fatal} onRetry={load} />
   if (error) return <LoadError error={error} what="the planner" onRetry={load} />
-  if (!opts || !base) return <LoadingScreen label="Opening the planner" sub="Loading your current answers" />
+  if (!opts || !base) return <LoadingScreen inline label="Opening the planner" sub="Loading your current answers" />
   if (!complete) {
     return (
       <div className="card empty"><p>Complete "Set up my business" first, so the planner has something to compare against.</p>
@@ -153,12 +154,8 @@ export function LicencePlanner() {
       <div className="lic-plan">
         <section className="card lic-panel lic-plan-controls" aria-labelledby="plan-h" data-reveal>
           <h2 id="plan-h" className="lic-side-h"><GitCompareArrows size={17} aria-hidden="true" /> Your scenario</h2>
-          <div className="field">
-            <label htmlFor="pl-state">State / UT</label>
-            <select id="pl-state" value={String(plan.state ?? '')} onChange={(e) => set('state', e.target.value)}>
-              {STATES.map((s) => <option key={s} value={s}>{s}{opts.jurisdictions.find((j) => j.name === s)?.coverage === 'NOT_COVERED' ? ' (central only)' : ''}</option>)}
-            </select>
-          </div>
+          <Dropdown id="pl-state" label="State / UT" value={String(plan.state ?? '')} onChange={(v) => set('state', v)}
+            options={STATES.map((s) => ({ value: s, label: s, hint: opts.jurisdictions.find((j) => j.name === s)?.coverage === 'NOT_COVERED' ? 'Central requirements only' : undefined }))} />
           <div className="field">
             <label htmlFor="pl-emp">People working in the business</label>
             <div className="lic-plan-num">

@@ -8,6 +8,8 @@ import { useTitle } from '../../components/hooks'
 import { api, ApiError } from '../../lib/api'
 import { confirmDialog, toast } from '../../lib/feedback'
 import { fmtDate } from '../../lib/licences'
+import { LoadingScreen } from '../../components/LoadingScreen'
+import { Dropdown } from '../../components/form/Dropdown'
 
 interface AdminReq {
   requirement_id: number; code: string; version: number; name: string; kind: string; category: string; level: string; jurisdiction: string
@@ -94,7 +96,7 @@ export function LicenceAdmin() {
       <Notice tone="info" title="Data quality rules">Never enter guessed links, fees, validity periods or document lists. If an official source cannot be confirmed, leave the field empty and keep the record at "Needs verification". Your account needs two-step verification for changes to save.</Notice>
 
       {!!error && <LoadError error={error} what="the licence data" onRetry={load} />}
-      {!d && !error && <div className="skeleton ap-skel" />}
+      {!d && !error && <LoadingScreen inline label="Loading licence data" sub="Requirements, rules and sources" />}
 
       {d && (
         <>
@@ -158,17 +160,10 @@ export function LicenceAdmin() {
             <p className="muted lic-small">Conditions use all / any / not and leaves of {'{ field, op, value }'}. Fields are business profile columns; ops: equals, in, gte, gt, lte, lt, contains, contains_any, exists. A missing answer makes a leaf unknown, which shows as Needs verification.</p>
             <form className="form-grid" onSubmit={addRule} noValidate>
               <div className="field"><label htmlFor="r-code">Rule code</label><input id="r-code" placeholder="L50" value={rule.ruleCode} onChange={(e) => setRule({ ...rule, ruleCode: e.target.value })} aria-invalid={!!ruleErr.ruleCode} />{ruleErr.ruleCode && <p className="field-error">{ruleErr.ruleCode}</p>}</div>
-              <div className="field"><label htmlFor="r-req">Requirement</label>
-                <select id="r-req" value={rule.requirementCode} onChange={(e) => setRule({ ...rule, requirementCode: e.target.value })}>
-                  <option value="">Choose…</option>
-                  {live.map((r) => <option key={r.code} value={r.code}>{r.code} · {r.name}</option>)}
-                </select>{ruleErr.requirementCode && <p className="field-error">{ruleErr.requirementCode}</p>}
-              </div>
-              <div className="field"><label htmlFor="r-res">Result when the condition holds</label>
-                <select id="r-res" value={rule.result} onChange={(e) => setRule({ ...rule, result: e.target.value })}>
-                  <option value="LIKELY_REQUIRED">Likely required</option><option value="POTENTIALLY_APPLICABLE">Potentially applicable</option><option value="NEEDS_VERIFICATION">Needs verification</option>
-                </select>
-              </div>
+              <Dropdown id="r-req" label="Requirement" value={rule.requirementCode} onChange={(v) => setRule({ ...rule, requirementCode: v })}
+                error={ruleErr.requirementCode} options={live.map((r) => ({ value: r.code, label: `${r.code} · ${r.name}` }))} />
+              <Dropdown id="r-res" label="Result when the condition holds" value={rule.result} onChange={(v) => setRule({ ...rule, result: v })}
+                options={[{ value: 'LIKELY_REQUIRED', label: 'Likely required' }, { value: 'POTENTIALLY_APPLICABLE', label: 'Potentially applicable' }, { value: 'NEEDS_VERIFICATION', label: 'Needs verification' }]} />
               <div className="field"><label htmlFor="r-next">Next step (optional)</label><input id="r-next" value={rule.nextStep} onChange={(e) => setRule({ ...rule, nextStep: e.target.value })} maxLength={300} /></div>
               <div className="field span-2"><label htmlFor="r-reason">Reason shown to the business (own words, hedged)</label><textarea id="r-reason" rows={2} value={rule.reasonText} onChange={(e) => setRule({ ...rule, reasonText: e.target.value })} maxLength={600} />{ruleErr.reasonText && <p className="field-error">{ruleErr.reasonText}</p>}</div>
               <div className="field span-2"><label htmlFor="r-cond">Condition (JSON)</label><textarea id="r-cond" className="lic-code" rows={7} spellCheck={false} value={rule.condition} onChange={(e) => setRule({ ...rule, condition: e.target.value })} />{ruleErr.condition && <p className="field-error"><CircleAlert size={14} /> {ruleErr.condition}</p>}</div>

@@ -284,7 +284,8 @@ code { font-size: 0.9em; background: var(--surface-2); padding: 0.1em 0.35em; bo
 .entry-form .switch { margin-top: 1.5rem; font-size: 0.9rem; color: var(--text-muted); }
 .entry-form .btn-primary { width: 100%; margin-top: 0.5rem; }
 
-.field { display: grid; gap: 0.4rem; margin-bottom: 1.1rem; }
+.field { display: grid; gap: 0.4rem; margin-bottom: 1.1rem; min-width: 0; }
+fieldset.field { border: 0; padding: 0; margin-inline: 0; }
 .field label { font-size: 0.875rem; font-weight: 500; color: var(--text-muted); }
 .field input, .field select {
   height: 44px; padding: 0 0.9rem; font: inherit; font-size: 0.95rem; color: var(--text);
@@ -444,6 +445,9 @@ code { font-size: 0.9em; background: var(--surface-2); padding: 0.1em 0.35em; bo
 .otp input:focus { outline: none; border-color: var(--mint-strong); box-shadow: 0 0 0 4px rgba(101, 251, 168, 0.45); transform: translateY(-2px); }
 .otp input.filled { border-color: var(--mint-strong); }
 .otp-invalid input { border-color: var(--risk); animation: otp-shake 0.4s ease; }
+/* Longer codes (8 digits): narrower boxes so the row still fits the card. */
+.otp-long { gap: 0.4rem; }
+.otp-long input { width: auto; flex: 1 1 0; min-width: 0; max-width: 3.1rem; }
 @keyframes otp-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .code-step .btn-primary { width: 100%; }
 .code-actions { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1rem; font-size: 0.9rem; }

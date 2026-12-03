@@ -82,10 +82,12 @@ export const usernameLoginSchema = z
   .strict();
 export type UsernameLoginInput = z.infer<typeof usernameLoginSchema>;
 
-/** A 6-digit one-time code (email confirmation or authenticator app). */
+/** The 6-digit code from an authenticator app (TOTP). */
 export const otpCodeSchema = z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code');
+/** The email confirmation code: its length is a Supabase setting (6 to 10 digits; this project uses 8). */
+export const emailCodeSchema = z.string().trim().regex(/^\d{6,10}$/, 'Enter the code from the email');
 
-export const verifyEmailSchema = z.object({ email: emailSchema, code: otpCodeSchema }).strict();
+export const verifyEmailSchema = z.object({ email: emailSchema, code: emailCodeSchema }).strict();
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 
 export const resendCodeSchema = z.object({ email: emailSchema }).strict();

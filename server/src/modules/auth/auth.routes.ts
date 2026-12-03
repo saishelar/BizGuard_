@@ -41,7 +41,7 @@ export function authRoutes(services: AuthServices, limit: Limiters) {
     res.json(tokens);
   });
 
-  // Confirm the email address with the 6-digit code from the sign-up email.
+  // Confirm the email address with the code from the sign-up email (length set in Supabase).
   router.post('/verify-email', limit.otpVerifyIp, limit.otpVerify, async (req, res) => {
     const parsed = verifyEmailSchema.safeParse(req.body);
     if (!parsed.success) throw new HttpError(400, CODE_FAILED);

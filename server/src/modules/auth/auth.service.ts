@@ -31,9 +31,9 @@ export interface AuthServices {
   resolveAuth: ResolveAuth;
   /** A valid Supabase user that may not have finished BizGuard sign-up yet (e.g. after Google). */
   resolveIdentity: (accessToken: string) => Promise<Identity | null>;
-  /** needsVerification: an email with a 6-digit code was sent and must be confirmed first. */
+  /** needsVerification: an email with a one-time code was sent and must be confirmed first. */
   register: (input: RegisterInput) => Promise<{ userId: string; orgId: number; needsVerification: boolean }>;
-  /** Confirms the email with its 6-digit code; tokens on success, null on any failure. */
+  /** Confirms the email with its one-time code (6 to 10 digits, a Supabase setting); tokens on success, null on any failure. */
   verifyEmail: (input: VerifyEmailInput) => Promise<SessionTokens | null>;
   /** Sends a fresh code if the address is waiting for confirmation; silent otherwise. */
   resendCode: (email: string) => Promise<void>;
@@ -226,7 +226,7 @@ export const supabaseAuthServices: AuthServices = {
       if (invite.email !== input.email) throw new HttpError(403, INVITE_OTHER_EMAIL);
     }
 
-    // Normal Supabase sign-up: when "Confirm email" is on, Supabase emails a 6-digit code and
+    // Normal Supabase sign-up: when "Confirm email" is on, Supabase emails a one-time code and
     // the account cannot sign in until it is confirmed.
     const { data, error } = await anonClient().auth.signUp({
       email: input.email,

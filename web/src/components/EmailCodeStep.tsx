@@ -8,7 +8,13 @@ import { Stamp } from './Stamp'
 const COOLDOWN = 30
 
 /**
- * "Check your inbox": the 6-digit code from the sign-up email confirms the address. Codes are
+ * Length of Supabase's email codes (Authentication > Sign In / Providers > Email > Email OTP Length).
+ * This project uses 8; set VITE_EMAIL_OTP_LENGTH if the dashboard setting changes (6 to 10).
+ */
+const CODE_LENGTH = (() => { const n = Number(import.meta.env.VITE_EMAIL_OTP_LENGTH); return Number.isInteger(n) && n >= 6 && n <= 10 ? n : 8 })()
+
+/**
+ * "Check your inbox": the code from the sign-up email confirms the address. Codes are
  * checked by our server (rate-limited); resending waits 30 seconds between sends.
  */
 export function EmailCodeStep({ email, onVerified, onBack, startCooldown = true }: {
@@ -32,7 +38,7 @@ export function EmailCodeStep({ email, onVerified, onBack, startCooldown = true 
   }, [wait])
 
   async function verify(c: string) {
-    if (busy || c.length !== 6) return
+    if (busy || c.length !== CODE_LENGTH) return
     setBusy(true)
     setError(null)
     try {
@@ -69,7 +75,7 @@ export function EmailCodeStep({ email, onVerified, onBack, startCooldown = true 
       <p className="step-label">Confirm your email</p>
       <h1>Check your inbox</h1>
       <p className="intro">
-        We sent a 6-digit code to <strong>{email}</strong>. Enter it below; it expires soon.
+        We sent a {CODE_LENGTH}-digit code to <strong>{email}</strong>. Enter it below; it expires soon.
       </p>
       {done ? (
         <div className="code-done"><Stamp text="Verified" /></div>
@@ -77,8 +83,8 @@ export function EmailCodeStep({ email, onVerified, onBack, startCooldown = true 
         <>
           {error && <p className="form-error" role="alert"><CircleAlert size={16} /> {error}</p>}
           {info && !error && <p className="notice" role="status"><MailCheck size={16} /> {info}</p>}
-          <OtpInput value={code} onChange={setCode} onComplete={verify} disabled={busy} invalid={Boolean(error)} label="6-digit code from your email" />
-          <button type="button" className="btn btn-primary" disabled={busy || code.length !== 6} onClick={() => void verify(code)}>
+          <OtpInput length={CODE_LENGTH} value={code} onChange={setCode} onComplete={verify} disabled={busy} invalid={Boolean(error)} label={`${CODE_LENGTH}-digit code from your email`} />
+          <button type="button" className="btn btn-primary" disabled={busy || code.length !== CODE_LENGTH} onClick={() => void verify(code)}>
             {busy ? 'Checking…' : 'Confirm email'}
           </button>
           <div className="code-actions">

@@ -9,6 +9,8 @@ import { useTitle } from '../../components/hooks'
 import { useReveal } from '../../components/motion'
 import { fmtDate, LEVEL_LABEL, STATUS_LABEL } from '../../lib/licences'
 import { useOverview } from './LicencesHome'
+import { LoadingScreen } from '../../components/LoadingScreen'
+import { Dropdown } from '../../components/form/Dropdown'
 
 type Sort = 'expiry' | 'name' | 'updated'
 
@@ -57,7 +59,7 @@ export function LicenceRegister() {
       </div>
 
       {!!error && <LoadError error={error} what="your licence register" onRetry={load} />}
-      {!data && !error && <div className="skeleton ap-skel" />}
+      {!data && !error && <LoadingScreen inline label="Opening your register" sub="Loading licences and expiry dates" />}
 
       {data && tracked.length === 0 && (
         <div className="card empty">
@@ -76,27 +78,12 @@ export function LicenceRegister() {
               <input type="search" placeholder="Search name, authority or number" value={q} onChange={(e) => setQ(e.target.value)} />
             </label>
             <div className="lic-tools">
-              <label className="lic-select"><span className="sr-only">Status</span>
-                <select value={status} onChange={(e) => setStatus(e.target.value)}>
-                  <option value="ALL">All statuses</option>
-                  {statuses.map((s) => <option key={s} value={s}>{STATUS_LABEL[s] ?? s}</option>)}
-                </select>
-              </label>
-              <label className="lic-select"><span className="sr-only">Renewal date</span>
-                <select value={when} onChange={(e) => setWhen(e.target.value)}>
-                  <option value="ALL">Any renewal date</option>
-                  <option value="EXPIRING">Expiring within 90 days</option>
-                  <option value="EXPIRED">Expired</option>
-                  <option value="NODATE">No expiry date</option>
-                </select>
-              </label>
-              <label className="lic-select"><span className="sr-only">Sort</span>
-                <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-                  <option value="expiry">Sort: expiry date</option>
-                  <option value="name">Sort: name</option>
-                  <option value="updated">Sort: recently updated</option>
-                </select>
-              </label>
+              <Dropdown compact hideLabel id="reg-status" label="Status" value={status} onChange={setStatus}
+                options={[{ value: 'ALL', label: 'All statuses' }, ...statuses.map((s) => ({ value: s, label: STATUS_LABEL[s] ?? s }))]} />
+              <Dropdown compact hideLabel id="reg-when" label="Renewal date" value={when} onChange={setWhen}
+                options={[{ value: 'ALL', label: 'Any renewal date' }, { value: 'EXPIRING', label: 'Expiring within 90 days' }, { value: 'EXPIRED', label: 'Expired' }, { value: 'NODATE', label: 'No expiry date' }]} />
+              <Dropdown compact hideLabel className="dd-end" id="reg-sort" label="Sort" value={sort} onChange={(v) => setSort(v as Sort)}
+                options={[{ value: 'expiry', label: 'Sort: expiry date' }, { value: 'name', label: 'Sort: name' }, { value: 'updated', label: 'Sort: recently updated' }]} />
             </div>
           </div>
 

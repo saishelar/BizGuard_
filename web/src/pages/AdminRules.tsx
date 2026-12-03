@@ -5,6 +5,7 @@ import { ErrorScreen, fullPageError } from '../components/ErrorScreen'
 import { LoadError } from '../components/Feedback'
 import { useTitle } from '../components/hooks'
 import { api } from '../lib/api'
+import { LoadingScreen } from '../components/LoadingScreen'
 
 interface RuleRow {
   rule_id: number
@@ -45,7 +46,7 @@ export function AdminRules() {
       {!!error && <LoadError error={error} what="the rules" onRetry={load} />}
       <CaReviews />
       <h2 className="team-h2">Applicability rules</h2>
-      {!rules && !error && [0, 1, 2].map((i) => <div className="skeleton" key={i} />)}
+      {!rules && !error && <LoadingScreen inline label="Loading the rules" sub="Fetching applicability rules" />}
       {rules && (
         <div className="table-wrap">
           <table className="table">

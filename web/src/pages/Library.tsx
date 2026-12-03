@@ -7,6 +7,7 @@ import { LoadError } from '../components/Feedback'
 import { useTitle } from '../components/hooks'
 import { api, type FrameworkSummary } from '../lib/api'
 import { CHART, RankedBars, SegmentedBar } from '../components/charts'
+import { LoadingScreen } from '../components/LoadingScreen'
 
 const TYPE: Record<FrameworkSummary['type'], { label: string; tone: 'info' | 'ok' | 'review' }> = {
   LEGAL: { label: 'Legal obligation', tone: 'info' },
@@ -39,7 +40,7 @@ export function Library() {
 
       {!!error && <LoadError error={error} what="the frameworks" onRetry={load} />}
 
-      {!frameworks && !error && [0, 1, 2, 3].map((i) => <div className="skeleton" key={i} />)}
+      {!frameworks && !error && <LoadingScreen inline label="Opening the library" sub="Loading frameworks and requirements" />}
 
       {frameworks && frameworks.length === 0 && (
         <div className="card empty">

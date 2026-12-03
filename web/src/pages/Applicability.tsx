@@ -11,6 +11,7 @@ import { useTitle } from '../components/hooks'
 import { api } from '../lib/api'
 import { requirementRows, resultParts, type ApplicabilityResponse, type FrameworkResult, type Label } from '../lib/applicability'
 import { RankedBars, SegmentedBar } from '../components/charts'
+import { LoadingScreen } from '../components/LoadingScreen'
 
 const TYPE_LABEL: Record<FrameworkResult['type'], string> = {
   LEGAL: 'Legal obligation', VOLUNTARY: 'Voluntary standard', CHECKLIST: 'Checklist',
@@ -56,7 +57,7 @@ export function Applicability() {
 
       {!!error && <LoadError error={error} what="your results" onRetry={load} />}
 
-      {!data && !error && [0, 1, 2].map((i) => <div className="skeleton ap-skel" key={i} />)}
+      {!data && !error && <LoadingScreen inline label="Checking what may apply" sub="Running your answers through the rules" />}
 
       {data && !data.profileComplete && (
         <div className="card empty">

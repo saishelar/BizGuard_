@@ -208,7 +208,7 @@ export function LicenceSetup() {
 
   const fatal = fullPageError(loadErr)
   if (fatal) return <ErrorScreen config={fatal} onRetry={load} />
-  if (!opts) return <LoadingScreen label="Opening your business setup" sub="Loading the questions" />
+  if (!opts) return <LoadingScreen inline label="Opening your business setup" sub="Loading the questions" />
   if (!canEdit) {
     return <div className="card empty"><p>Only the business owner or a compliance manager can change these answers.</p></div>
   }

@@ -6,7 +6,7 @@
 .lic-kicker { margin: 0 0 0.3rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mint); }
 
 /* ---------- Shared panels ---------- */
-.lic-panel { display: grid; gap: 0.85rem; align-content: start; }
+.lic-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.85rem; align-content: start; }
 .lic-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .lic-panel-head h2 { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-size: 1.15rem; }
 .lic-side-h { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-size: 1.05rem; }

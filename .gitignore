@@ -5,3 +5,10 @@ dist/
 *.log
 .DS_Store
 coverage/
+
+# Secrets and machine-specific files: never commit these.
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json

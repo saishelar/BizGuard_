@@ -13,6 +13,8 @@ import { toast } from '../../lib/feedback'
 import { daysText, fmtDate, LEVEL_LABEL, RESULT_META, STAGES, type LicenceItem, type LicenceResult } from '../../lib/licences'
 import type { SaveResult } from './LicenceSetup'
 import { useOverview } from './LicencesHome'
+import { LoadingScreen } from '../../components/LoadingScreen'
+import { Dropdown } from '../../components/form/Dropdown'
 
 const FILTERS: (LicenceResult | 'ALL')[] = ['ALL', 'LIKELY_REQUIRED', 'POTENTIALLY_APPLICABLE', 'NEEDS_VERIFICATION']
 
@@ -80,7 +82,7 @@ export function LicenceNeeds() {
       </div>
 
       {!!error && <LoadError error={error} what="your requirements" onRetry={load} />}
-      {!data && !error && [0, 1, 2].map((i) => <div className="skeleton ap-skel" key={i} />)}
+      {!data && !error && <LoadingScreen inline label="Working out what you need" sub="Checking your answers against the licence rules" />}
 
       {data && !data.profileComplete && (
         <div className="card empty">
@@ -128,13 +130,8 @@ export function LicenceNeeds() {
                 <span className="sr-only">Search requirements</span>
                 <input type="search" placeholder="Search licence or authority" value={q} onChange={(e) => setQ(e.target.value)} />
               </label>
-              <label className="lic-select">
-                <span className="sr-only">Level</span>
-                <select value={level} onChange={(e) => setLevel(e.target.value)}>
-                  <option value="ALL">All levels</option>
-                  {Object.entries(LEVEL_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-              </label>
+              <Dropdown compact hideLabel id="needs-level" label="Level" value={level} onChange={setLevel}
+                options={[{ value: 'ALL', label: 'All levels' }, ...Object.entries(LEVEL_LABEL).map(([k, v]) => ({ value: k, label: v }))]} />
             </div>
           </div>
 

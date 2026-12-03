@@ -12,6 +12,7 @@ import { CountUp, useReveal } from '../../components/motion'
 import { api } from '../../lib/api'
 import { toast } from '../../lib/feedback'
 import { fmtDate, LEVEL_LABEL, nextActions, resultParts, STAGES, type Overview } from '../../lib/licences'
+import { LoadingScreen } from '../../components/LoadingScreen'
 
 export function useOverview() {
   const [data, setData] = useState<Overview | null>(null)
@@ -96,7 +97,7 @@ export function LicencesHome() {
       </div>
 
       {!!error && <LoadError error={error} what="your licences" onRetry={load} />}
-      {!data && !error && <><div className="skeleton lic-skel-hero" /><div className="lic-kpis">{[0, 1, 2, 3].map((i) => <div className="skeleton lic-skel-kpi" key={i} />)}</div></>}
+      {!data && !error && <LoadingScreen inline label="Loading your licences" sub="Gathering requirements, renewals and deadlines" />}
 
       {data && !data.profileComplete && (
         <div className="card empty lic-start" data-reveal>

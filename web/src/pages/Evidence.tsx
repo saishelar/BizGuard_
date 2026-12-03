@@ -12,6 +12,8 @@ import { api, ApiError } from '../lib/api'
 import { toast } from '../lib/feedback'
 import { fmtDate } from '../lib/licences'
 import { supabase } from '../lib/supabase'
+import { LoadingScreen } from '../components/LoadingScreen'
+import { Dropdown } from '../components/form/Dropdown'
 
 type Status = 'MISSING' | 'PARTIAL' | 'SUBMITTED' | 'VERIFIED' | 'EXPIRED'
 interface Item {
@@ -108,7 +110,7 @@ export function Evidence() {
         <Link className="btn btn-secondary btn-sm" to="/app/tasks">Tasks <ArrowRight size={16} /></Link>
       </div>
       {!!error && <LoadError error={error} what="your evidence" onRetry={load} />}
-      {!d && !error && <div className="skeleton ap-skel" />}
+      {!d && !error && <LoadingScreen inline label="Loading your evidence" sub="Working out your readiness score" />}
 
       {d && d.frameworks.length === 0 && (
         <div className="card empty"><HexPattern /><div className="icon-tile"><FileCheck2 size={20} /></div>
@@ -155,11 +157,10 @@ export function Evidence() {
                       <span className={`badge badge-${STATUS_META[i.status].badge}`}>{STATUS_META[i.status].label}</span>
                       {canWork && (
                         <>
-                          <label className="lic-select"><span className="sr-only">Status for {i.title}</span>
-                            <select value={i.status === 'EXPIRED' ? i.storedStatus : i.status} onChange={(e) => void setStatus(i, e.target.value as Status)}>
-                              <option value="MISSING">Missing</option><option value="PARTIAL">Partial</option><option value="SUBMITTED">Submitted</option>
-                              {manager && <option value="VERIFIED">Verified (reviewed)</option>}
-                            </select></label>
+                          <Dropdown compact hideLabel className="dd-end" id={`ev-st-${i.requirementId}`} label={`Status for ${i.title}`}
+                            value={i.status === 'EXPIRED' ? i.storedStatus : i.status} onChange={(v) => void setStatus(i, v as Status)}
+                            options={[{ value: 'MISSING', label: 'Missing' }, { value: 'PARTIAL', label: 'Partial' }, { value: 'SUBMITTED', label: 'Submitted' },
+                              ...(manager ? [{ value: 'VERIFIED', label: 'Verified (reviewed)' }] : [])]} />
                           <button type="button" className="btn btn-secondary btn-sm" disabled={busy === i.requirementId} onClick={() => { target.current = i; input.current?.click() }}><Upload size={15} /> {busy === i.requirementId ? 'Uploading…' : i.document ? 'Replace' : 'Upload'}</button>
                         </>
                       )}

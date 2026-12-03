@@ -12,6 +12,8 @@ import { CountUp, useReveal } from '../components/motion'
 import { api, ApiError } from '../lib/api'
 import { confirmDialog, toast } from '../lib/feedback'
 import { daysText, fmtDate } from '../lib/licences'
+import { LoadingScreen } from '../components/LoadingScreen'
+import { Dropdown } from '../components/form/Dropdown'
 
 interface Task {
   id: number; title: string; priority: 'HIGH' | 'MEDIUM' | 'LOW'; status: 'OPEN' | 'IN_PROGRESS' | 'DONE'; dueDate: string | null; createdAt: string
@@ -105,7 +107,7 @@ export function Tasks() {
         </div>
       </div>
       {!!error && <LoadError error={error} what="your tasks" onRetry={load} />}
-      {!d && !error && <div className="skeleton ap-skel" />}
+      {!d && !error && <LoadingScreen inline label="Loading tasks" sub="Sorting by due date" />}
 
       {d && (
         <>
@@ -123,12 +125,11 @@ export function Tasks() {
                 <input id="tk-title" placeholder="For example: collect rent agreement for shop licence" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} maxLength={200} aria-invalid={!!formErr.title} aria-describedby={formErr.title ? 'tk-title-err' : undefined} />
                 {formErr.title && <p className="field-error" id="tk-title-err">{formErr.title}</p>}
               </div>
-              <div className="field"><label htmlFor="tk-pri">Priority</label>
-                <select id="tk-pri" value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>{Object.entries(PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+              <Dropdown id="tk-pri" label="Priority" value={form.priority} onChange={(v) => setForm({ ...form, priority: v })}
+                options={Object.entries(PRIORITY_LABEL).map(([k, v]) => ({ value: k, label: v }))} />
               <DatePicker id="tk-due" label="Due date" value={form.dueDate} onChange={(v) => setForm({ ...form, dueDate: v })} min={today()} />
-              <div className="field"><label htmlFor="tk-who">Assign to</label>
-                <select id="tk-who" value={form.assigneeId} onChange={(e) => setForm({ ...form, assigneeId: e.target.value })}><option value="">Nobody yet</option>{d.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-                {formErr.assigneeId && <p className="field-error">{formErr.assigneeId}</p>}</div>
+              <Dropdown id="tk-who" label="Assign to" value={form.assigneeId} onChange={(v) => setForm({ ...form, assigneeId: v })} error={formErr.assigneeId}
+                placeholder="Nobody yet" clearable options={d.people.map((p) => ({ value: p.id, label: p.name }))} />
               <button type="submit" className="btn btn-primary btn-sm" disabled={busy}><Plus size={15} /> {busy ? 'Adding…' : 'Add task'}</button>
             </form>
           )}
@@ -164,11 +165,11 @@ export function Tasks() {
                         </small>
                       </div>
                       <span className={`badge badge-${t.priority === 'HIGH' ? 'risk' : t.priority === 'MEDIUM' ? 'review' : 'neutral'}`}>{PRIORITY_LABEL[t.priority]}</span>
-                      <label className="lic-select"><span className="sr-only">Status of {t.title}</span>
-                        <select value={t.status} disabled={!can} onChange={(e) => void update(t, { status: e.target.value as Task['status'] })}>{Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+                      <Dropdown compact hideLabel id={`tk-st-${t.id}`} label={`Status of ${t.title}`} value={t.status} disabled={!can}
+                        onChange={(v) => void update(t, { status: v as Task['status'] })} options={Object.entries(STATUS_LABEL).map(([k, v]) => ({ value: k, label: v }))} />
                       {manager && (
-                        <label className="lic-select hide-sm"><span className="sr-only">Assignee of {t.title}</span>
-                          <select value={t.assigneeId ?? ''} onChange={(e) => void update(t, { assigneeId: e.target.value || null })}><option value="">Unassigned</option>{d.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+                        <Dropdown compact hideLabel className="hide-sm dd-end" id={`tk-who-${t.id}`} label={`Assignee of ${t.title}`} value={t.assigneeId ?? ''}
+                          placeholder="Unassigned" clearable onChange={(v) => void update(t, { assigneeId: v || null })} options={d.people.map((p) => ({ value: p.id, label: p.name }))} />
                       )}
                       {manager && <button type="button" className="btn btn-ghost btn-sm" aria-label={`Delete ${t.title}`} onClick={() => void remove(t)}><Trash2 size={15} /></button>}
                     </li>

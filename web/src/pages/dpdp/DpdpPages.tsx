@@ -7,6 +7,7 @@ import {
   STATUS_LABEL, TOPICS, todayIso, type LawIndex, type LawLibrary, type Provision,
 } from '../../lib/laws'
 import { LawShell, OfficialLink, PhaseRail, ProvisionCard, useHashScroll } from './LawBits'
+import { LoadingScreen } from '../../components/LoadingScreen'
 
 /** Loads the DPDP library once per page visit. */
 function useDpdp() {
@@ -26,7 +27,7 @@ function Loading({ error }: { error: string | null }) {
       <div className="ed-frame"><article className="ed-paper">
         {error
           ? <p className="form-error" role="alert"><CircleAlert size={16} /> Couldn't load the DPDP library. {error}</p>
-          : <div className="law-loading" aria-busy="true"><span /><span /><span /></div>}
+          : <LoadingScreen inline label="Opening the DPDP library" sub="Loading the Act, the Rules and what changed" />}
       </article></div>
     </div>
   )

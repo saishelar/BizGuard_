@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { CHART, Meter, RankedBars, SegmentedBar } from '../components/charts'
 import { useTitle } from '../components/hooks'
+import { LoadingScreen } from '../components/LoadingScreen'
 import { api, type FrameworkSummary } from '../lib/api'
 import { LIKELY, requirementRows, resultParts, type ApplicabilityResponse } from '../lib/applicability'
 import { PILLARS, visibleItems } from '../lib/pillars'
@@ -34,14 +35,18 @@ export function Overview() {
   // Business users see their applicability results; admins see the shared library.
   const [results, setResults] = useState<ApplicabilityResponse | null>(null)
   const [library, setLibrary] = useState<FrameworkSummary[] | null>(null)
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
     if (isAdmin) { api<FrameworkSummary[]>('/library/frameworks').then(setLibrary, () => setLibrary([])); return }
-    if (profileDone) api<ApplicabilityResponse>('/applicability').then(setResults, () => setResults(null))
+    if (profileDone) api<ApplicabilityResponse>('/applicability').then(setResults, () => { setResults(null); setFailed(true) })
   }, [isAdmin, profileDone])
+  const waiting = isAdmin ? library === null : profileDone && results === null && !failed
 
   const flagged = results?.results.filter((r) => r.label !== 'NOT_APPLICABLE') ?? []
   const reqTotal = flagged.reduce((n, r) => n + r.requirementCount, 0)
   const likely = results?.results.filter((r) => LIKELY.includes(r.label)).length ?? 0
+
+  if (waiting) return <LoadingScreen inline label={`Namaste, ${firstName}`} sub="Preparing your overview" />
 
   return (
     <>

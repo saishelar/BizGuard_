@@ -20,7 +20,7 @@ export function LicenceReport() {
   const fatal = fullPageError(error)
   if (fatal) return <ErrorScreen config={fatal} onRetry={load} />
   if (error) return <LoadError error={error} what="the report" onRetry={load} />
-  if (!data) return <LoadingScreen label="Preparing your report" sub="Gathering licences and dates" />
+  if (!data) return <LoadingScreen inline label="Preparing your report" sub="Gathering licences and dates" />
 
   const flagged = data.items.filter((i) => i.result !== 'NOT_INDICATED' && !i.outOfArea)
   const held = data.items.filter((i) => i.instance && HELD.has(i.instance.status))
