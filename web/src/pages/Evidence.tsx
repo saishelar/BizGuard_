@@ -1,4 +1,4 @@
-import { ArrowRight, Download, FileCheck2, FileText, Info, Upload } from 'lucide-react'
+import { ArrowRight, ClipboardCheck, ClipboardPlus, Download, FileCheck2, FileText, Info, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/context'
@@ -35,6 +35,11 @@ const STATUS_META: Record<Status, { label: string; badge: string }> = {
 }
 const WEIGHT = { 3: 'Critical', 2: 'High', 1: 'Medium' } as Record<number, string>
 const ACCEPT = 'application/pdf,image/png,image/jpeg,image/webp'
+/** Proof still to collect: these are the gaps a task can close. */
+const isGap = (s: Status) => s === 'MISSING' || s === 'PARTIAL' || s === 'EXPIRED'
+const PRIORITY_FOR = { 3: 'HIGH', 2: 'MEDIUM', 1: 'LOW' } as Record<number, string>
+const inTwoWeeks = () => new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10)
+interface OpenTask { id: number; requirementId: number | null; status: string }
 
 function Ring({ score, size = 132 }: { score: number | null; size?: number }) {
   const r = 52; const len = 2 * Math.PI * r; const pct = (score ?? 0) / 100
@@ -61,17 +66,44 @@ export function Evidence() {
   const [d, setD] = useState<Data | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState<number | null>(null)
+  const [tasks, setTasks] = useState<Map<number, OpenTask>>(new Map())
+  const [making, setMaking] = useState<number | 'all' | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const target = useRef<Item | null>(null)
   const root = useRef<HTMLDivElement>(null)
 
-  const load = useCallback(() => { setError(null); api<Data>('/evidence').then(setD, setError) }, [])
+  const load = useCallback(() => {
+    setError(null)
+    api<Data>('/evidence').then(setD, setError)
+    api<{ tasks: OpenTask[] }>('/tasks').then((r) => setTasks(new Map(r.tasks.filter((t) => t.requirementId && t.status !== 'DONE').map((t) => [t.requirementId as number, t])))).catch(() => setTasks(new Map()))
+  }, [])
   useEffect(load, [load])
   useReveal(root, [d])
 
   async function setStatus(i: Item, status: Status) {
     try { await api(`/evidence/${i.requirementId}`, { method: 'PUT', body: JSON.stringify({ status }) }); load() }
     catch (err) { toast.fromError(err, { what: 'update the status' }) }
+  }
+
+  async function makeTask(i: Pick<Item, 'requirementId' | 'title' | 'weight'>) {
+    await api('/tasks', { method: 'POST', body: JSON.stringify({ title: `Add proof: ${i.title}`.slice(0, 200), priority: PRIORITY_FOR[i.weight] ?? 'MEDIUM', dueDate: inTwoWeeks(), requirementId: i.requirementId }) })
+  }
+
+  async function createTask(i: Item) {
+    setMaking(i.requirementId)
+    try { await makeTask(i); toast.success('Task created', 'Due in two weeks. Assign it on the Tasks page.'); load() }
+    catch (err) { toast.fromError(err, { what: 'create the task' }) }
+    finally { setMaking(null) }
+  }
+
+  async function createAllTasks(items: Item[]) {
+    setMaking('all')
+    let made = 0
+    try {
+      for (const i of items) { await makeTask(i); made++ }
+      toast.success(`${made} task${made === 1 ? '' : 's'} created`, 'Each is due in two weeks. Assign owners on the Tasks page.')
+    } catch (err) { toast.fromError(err, { what: 'create the tasks' }) }
+    finally { setMaking(null); load() }
   }
 
   async function upload(file: File) {
@@ -98,6 +130,8 @@ export function Evidence() {
 
   const fatal = fullPageError(error)
   if (fatal) return <ErrorScreen config={fatal} onRetry={load} />
+  const allItems = d?.frameworks.flatMap((f) => f.items) ?? []
+  const untasked = allItems.filter((i) => isGap(i.status) && !tasks.has(i.requirementId))
 
   return (
     <div ref={root} className="lic-page">
@@ -131,6 +165,12 @@ export function Evidence() {
               <div className="ev-gaps">
                 <p className="lic-hero-k">Biggest gaps</p>
                 <ol>{d.gaps.slice(0, 4).map((g) => <li key={g.requirementId}><a href={`#ev-${g.requirementId}`}>{g.title}</a><small>{WEIGHT[g.weight]} · {STATUS_META[g.status].label}</small></li>)}</ol>
+                {manager && untasked.length > 0 && (
+                  <button type="button" className="btn btn-primary btn-sm ev-all" disabled={making !== null} onClick={() => void createAllTasks(untasked)}>
+                    <ClipboardPlus size={15} /> {making === 'all' ? 'Creating tasks…' : `Turn ${untasked.length} gap${untasked.length === 1 ? '' : 's'} into tasks`}
+                  </button>
+                )}
+                {manager && untasked.length === 0 && tasks.size > 0 && <Link className="ev-all-done" to="/app/tasks"><ClipboardCheck size={15} aria-hidden="true" /> Every gap has a task</Link>}
               </div>
             )}
           </section>
@@ -164,6 +204,13 @@ export function Evidence() {
                           <button type="button" className="btn btn-secondary btn-sm" disabled={busy === i.requirementId} onClick={() => { target.current = i; input.current?.click() }}><Upload size={15} /> {busy === i.requirementId ? 'Uploading…' : i.document ? 'Replace' : 'Upload'}</button>
                         </>
                       )}
+                      {tasks.has(i.requirementId)
+                        ? <Link className="ev-task-link" to="/app/tasks"><ClipboardCheck size={15} aria-hidden="true" /> Task open</Link>
+                        : manager && isGap(i.status) && (
+                          <button type="button" className="btn btn-ghost btn-sm" disabled={making !== null} onClick={() => void createTask(i)}>
+                            <ClipboardPlus size={15} /> {making === i.requirementId ? 'Creating…' : 'Create task'}
+                          </button>
+                        )}
                     </div>
                   </li>
                 ))}

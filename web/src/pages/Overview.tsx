@@ -10,16 +10,19 @@ import { LIKELY, requirementRows, resultParts, type ApplicabilityResponse } from
 import { PILLARS, visibleItems } from '../lib/pillars'
 
 /**
- * Landing page after sign-in. Becomes the readiness dashboard (FR13) on Sat 5 Dec;
- * until then it shows the demo flow so each finished step can be ticked off.
+ * Landing page after sign-in: what may apply, the path from profile to readiness score, and live
+ * numbers for proof, gaps and open tasks.
  */
-const STEPS = [
+interface EvidenceSummary { overall: { score: number | null }; frameworks: { items: { requirementId: number; status: string }[] }[] }
+interface TaskSummary { status: string; requirementId: number | null }
+
+const STEPS: { label: string; sub: string; to?: string; cta?: string }[] = [
   { label: 'Sign in with your role', sub: 'Owner, employee or admin access.' },
   { label: 'Fill in your business profile', sub: 'Sector, size and how you handle data.', to: '/app/onboarding' },
   { label: 'See which frameworks may apply', sub: 'Each result shows its reason.', to: '/app/applicability' },
-  { label: 'Add proof for each requirement', sub: 'Upload documents and link them.' },
-  { label: 'Review gaps and your readiness score', sub: 'Weighted, with the formula shown.' },
-  { label: 'Turn gaps into tasks', sub: 'Assign an owner, due date and priority.' },
+  { label: 'Add proof for each requirement', sub: 'Upload documents and link them.', to: '/app/evidence', cta: 'Add proof' },
+  { label: 'Review gaps and your readiness score', sub: 'Weighted, with the formula shown.', to: '/app/evidence', cta: 'See score' },
+  { label: 'Turn gaps into tasks', sub: 'Assign an owner, due date and priority.', to: '/app/evidence', cta: 'Create tasks' },
 ]
 
 export function Overview() {
@@ -27,19 +30,43 @@ export function Overview() {
   const { me } = useAuth()
   const firstName = me?.user.name.split(' ')[0]
   const profileDone = !!me?.onboarding.complete
-  // Steps 1-3 are live; 3 is ready as soon as the profile is complete.
-  const state = (i: number): 'done' | 'ready' | 'soon' => i === 0 || (i === 1 && profileDone) ? 'done' : (i === 1 || (i === 2 && profileDone)) ? 'ready' : 'soon'
   const isAdmin = me?.user.role === 'ADMIN'
-  const done = STEPS.filter((_, i) => state(i) === 'done').length
 
   // Business users see their applicability results; admins see the shared library.
   const [results, setResults] = useState<ApplicabilityResponse | null>(null)
   const [library, setLibrary] = useState<FrameworkSummary[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [evidence, setEvidence] = useState<EvidenceSummary | null>(null)
+  const [tasks, setTasks] = useState<TaskSummary[] | null>(null)
   useEffect(() => {
     if (isAdmin) { api<FrameworkSummary[]>('/library/frameworks').then(setLibrary, () => setLibrary([])); return }
-    if (profileDone) api<ApplicabilityResponse>('/applicability').then(setResults, () => { setResults(null); setFailed(true) })
+    if (profileDone) {
+      api<ApplicabilityResponse>('/applicability').then(setResults, () => { setResults(null); setFailed(true) })
+      api<EvidenceSummary>('/evidence').then(setEvidence, () => setEvidence(null))
+      api<{ tasks: TaskSummary[] }>('/tasks').then((r) => setTasks(r.tasks), () => setTasks([]))
+    }
   }, [isAdmin, profileDone])
+
+  // Live progress from evidence and tasks.
+  const items = evidence?.frameworks.flatMap((f) => f.items) ?? []
+  const withProof = items.filter((i) => i.status !== 'MISSING' && i.status !== 'EXPIRED').length
+  const gapCount = items.filter((i) => i.status !== 'VERIFIED' && i.status !== 'SUBMITTED').length
+  const openTasks = (tasks ?? []).filter((t) => t.status !== 'DONE').length
+  // Gaps match the Evidence page: missing, partial or expired proof.
+  const tasked = new Set((tasks ?? []).filter((t) => t.requirementId && t.status !== 'DONE').map((t) => t.requirementId))
+  const gaps = items.filter((i) => i.status === 'MISSING' || i.status === 'PARTIAL' || i.status === 'EXPIRED')
+  const untasked = gaps.filter((i) => !tasked.has(i.requirementId)).length
+  const score = evidence?.overall.score ?? null
+  const state = (i: number): 'done' | 'ready' | 'soon' => {
+    if (i === 0) return 'done'
+    if (i === 1) return profileDone ? 'done' : 'ready'
+    if (!profileDone) return 'soon'
+    if (i === 2) return results ? 'done' : 'ready'
+    if (i === 3) return withProof > 0 ? 'done' : 'ready'
+    if (i === 4) return withProof > 0 && score !== null ? 'done' : 'ready'
+    return items.length > 0 && untasked === 0 ? 'done' : 'ready'
+  }
+  const done = STEPS.filter((_, i) => state(i) === 'done').length
   const waiting = isAdmin ? library === null : profileDone && results === null && !failed
 
   const flagged = results?.results.filter((r) => r.label !== 'NOT_APPLICABLE') ?? []
@@ -123,17 +150,17 @@ export function Overview() {
 
       <div className="grid-3" style={{ marginBottom: '1rem' }}>
         <div className="card">
-          <Meter value={0} max={Math.max(reqTotal, 1)} label="Requirements with proof linked"
-            note={reqTotal ? `0 of ${reqTotal} so far. Your readiness score appears once you link evidence.` : 'Shows once your results are in.'} />
+          <Meter value={withProof} max={Math.max(items.length, 1)} label="Requirements with proof linked"
+            note={items.length ? `${withProof} of ${items.length}. ${score === null ? 'Your readiness score appears once you link evidence.' : `Readiness ${score}%.`}` : 'Shows once your results are in.'} />
         </div>
-        <div className="card">
+        <Link className="card ov-stat" to="/app/evidence">
           <div className="stat-label"><SearchCheck size={16} /> Gaps found</div>
-          <div className="stat-value num">–<small>after evidence</small></div>
-        </div>
-        <div className="card">
+          <div className="stat-value num">{evidence ? gapCount : '–'}<small>{evidence ? 'requirements still need proof' : 'after evidence'}</small></div>
+        </Link>
+        <Link className="card ov-stat" to="/app/tasks">
           <div className="stat-label"><ListTodo size={16} /> Open tasks</div>
-          <div className="stat-value num">0</div>
-        </div>
+          <div className="stat-value num">{tasks ? openTasks : '–'}</div>
+        </Link>
       </div>
 
       <section className="card" aria-labelledby="next-title">
@@ -153,7 +180,7 @@ export function Overview() {
                   <span className="label-sub">{s.sub}</span>
                 </span>
                 {st === 'done' && <span className="badge badge-ok">Done</span>}
-                {st === 'ready' && s.to && <Link className="btn btn-ghost btn-sm" to={s.to}>{i === 2 ? 'View results' : 'Continue'} <ArrowRight size={15} /></Link>}
+                {st === 'ready' && s.to && <Link className="btn btn-ghost btn-sm" to={s.to}>{s.cta ?? (i === 2 ? 'View results' : 'Continue')} <ArrowRight size={15} /></Link>}
                 {st === 'soon' && <span className="chip-soon">Soon</span>}
               </li>
             )

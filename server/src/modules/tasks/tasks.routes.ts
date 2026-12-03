@@ -61,8 +61,9 @@ export function taskRoutes() {
         return {
           id: t.task_id, title: t.title, priority: t.priority, status: t.status, dueDate: t.due_date, createdAt: t.created_at,
           assigneeId: t.assignee_id, assignee: t.assignee_id ? names.get(t.assignee_id as string) ?? null : null,
+          requirementId: t.requirement_id ?? null,
           source: ol ? { kind: 'licence', label: licenceNames.get(ol.requirement_code) ?? ol.requirement_code, link: `/app/licences/r/${ol.requirement_code}` }
-            : r ? { kind: 'requirement', label: `${r.framework?.name ?? ''} · ${r.title}`, link: '/app/evidence' } : null,
+            : r ? { kind: 'requirement', label: `${r.framework?.name ?? ''}: ${r.title}`, link: `/app/evidence#ev-${t.requirement_id}` } : null,
         };
       }),
     });
@@ -74,6 +75,13 @@ export function taskRoutes() {
     if (v.assigneeId) {
       const { data } = await db.from('app_user').select('user_id').eq('user_id', v.assigneeId).eq('org_id', user.orgId).maybeSingle();
       if (!data) throw new HttpError(400, 'Choose someone in your team', { fields: [{ field: 'assigneeId', message: 'Choose someone in your team' }] });
+    }
+    // One open task per requirement gap: a second request returns the task that is already open.
+    if (v.requirementId) {
+      const { data: reqRow } = await db.from('requirement').select('requirement_id').eq('requirement_id', v.requirementId).maybeSingle();
+      if (!reqRow) throw new HttpError(400, 'That requirement does not exist');
+      const { data: open } = await db.from('task').select('task_id').eq('org_id', user.orgId).eq('requirement_id', v.requirementId).neq('status', 'DONE').limit(1).maybeSingle();
+      if (open) return res.status(200).json({ id: open.task_id, existing: true });
     }
     const { data, error } = await db.from('task').insert({
       org_id: user.orgId, title: v.title, priority: v.priority, due_date: v.dueDate, assignee_id: v.assigneeId,

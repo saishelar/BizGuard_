@@ -188,6 +188,10 @@
 .ev-main > small { color: var(--text-muted); font-size: 0.82rem; }
 .ev-file { max-width: 460px; }
 .ev-side { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.ev-all { margin-top: 0.8rem; }
+.ev-all-done, .ev-task-link { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; font-weight: 600; color: var(--ok); text-decoration: none; }
+.ev-all-done { margin-top: 0.8rem; }
+.ev-all-done:hover, .ev-task-link:hover { text-decoration: underline; }
 @media (max-width: 900px) { .ev-hero { grid-template-columns: 1fr; justify-items: start; } }
 
 /* ---------- Licence detail: certificate scan and activity ---------- */

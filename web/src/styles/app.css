@@ -169,3 +169,8 @@
   .ch-name { grid-area: name; } .ch-track { grid-area: track; } .ch-val { grid-area: val; }
 }
 @media (prefers-reduced-motion: reduce) { .ch-fill { animation: none; } .ch-seg-part { transition: none; } }
+
+/* Overview stat cards link to their pages */
+.ov-stat { color: inherit; text-decoration: none; transition: border-color 0.15s ease; }
+.ov-stat:hover { border-color: var(--border-strong); }
+.ov-stat:focus-visible { outline: 3px solid rgba(72, 18, 100, 0.35); outline-offset: 2px; }
