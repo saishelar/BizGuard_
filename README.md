@@ -10,7 +10,7 @@ MCA final project (two semesters). Design documents are in [`docs/`](docs/).
 
 | Area | What it does |
 |---|---|
-| **Compliance & readiness** | Applicability results with reasons, frameworks library, DPDP law pages (`/dpdp`), evidence uploads, readiness score (weights 3/2/1), gaps, tasks |
+| **Compliance & readiness** | Applicability results with reasons, frameworks library, DPDP law pages (`/dpdp`), CERT-In rules and guidelines (`/cert-in`), evidence uploads, readiness score (weights 3/2/1), gaps, tasks |
 | **Licences & registrations** | "Set up my business" wizard with a live radar preview, what you need (central + Maharashtra + Karnataka), licence register, tracker board, renewal calendar with `.ics` export, expansion planner, printable report, certificate PDF scan |
 | **Alerts** | Renewal reminders (90/60/30/7 days), expiry and "what changed" alerts in the header bell, optional emails |
 | **Accounts & security** | Email or username sign-in, Google sign-in, email code at sign-up, two-step verification (TOTP), team invites, roles (Owner, Compliance manager, Employee, CA/Consultant, Admin), row-level security per business |

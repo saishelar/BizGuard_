@@ -10,7 +10,7 @@ import { PublicError } from './components/PublicError'
 import { AdminRules } from './pages/AdminRules'
 import { Applicability } from './pages/Applicability'
 import { AuthCallback, CompleteSignup, ForgotPassword, ResetPassword } from './pages/AuthFlows'
-import { DpdpLatest, DpdpVersion } from './pages/dpdp/DpdpPages'
+import { CertInLatest, CertInVersion, DpdpLatest, DpdpVersion } from './pages/dpdp/DpdpPages'
 import { Join } from './pages/Join'
 import { Library } from './pages/Library'
 import { Evidence } from './pages/Evidence'
@@ -64,6 +64,8 @@ export default function App() {
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/dpdp" element={<DpdpLatest />} />
           <Route path="/dpdp/:slug" element={<DpdpVersion />} />
+          <Route path="/cert-in" element={<CertInLatest />} />
+          <Route path="/cert-in/:slug" element={<CertInVersion />} />
           {/* Onboarding uses the light theme and sits outside the app frame. */}
           <Route path="/app/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
           <Route path="/app" element={<RequireAuth><AppShell /></RequireAuth>}>

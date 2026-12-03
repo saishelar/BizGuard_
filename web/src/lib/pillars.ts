@@ -36,6 +36,7 @@ export const PILLARS: Pillar[] = [
       { label: 'Applicability', sub: 'What may apply to your business, with reasons', to: '/app/applicability', hideFor: ['ADMIN'] },
       { label: 'Frameworks', sub: 'Requirements in each framework', to: '/app/library' },
       { label: 'DPDP law', sub: 'Digital Personal Data Protection Act, in plain words', to: '/dpdp' },
+      { label: 'CERT-In rules', sub: 'Cyber security directions, rules and guidelines, in plain words', to: '/cert-in' },
       { label: 'Evidence & readiness', sub: 'Upload proof and see the weighted score', to: '/app/evidence', hideFor: ['ADMIN'] },
       { label: 'Tasks', sub: 'Gaps, renewals and team work, with owners and dates', to: '/app/tasks', hideFor: ['ADMIN'] },
       { label: 'Rules library', sub: 'Manage applicability rules', to: '/app/admin', roles: ['ADMIN'] },
