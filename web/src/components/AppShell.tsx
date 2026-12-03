@@ -56,7 +56,7 @@ export function AppShell() {
   const initials = user.name.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
 
   return (
-    <div className="app">
+    <div className="app lt">
       <header className={`nav${scrolled ? ' is-scrolled' : ''}`}>
         <div className="container nav-inner">
           <Logo to="/app" />

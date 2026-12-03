@@ -6,6 +6,7 @@ import { ErrorScreen, fullPageError } from '../components/ErrorScreen'
 import { LoadError } from '../components/Feedback'
 import { useTitle } from '../components/hooks'
 import { api, type FrameworkSummary } from '../lib/api'
+import { CHART, RankedBars, SegmentedBar } from '../components/charts'
 
 const TYPE: Record<FrameworkSummary['type'], { label: string; tone: 'info' | 'ok' | 'review' }> = {
   LEGAL: { label: 'Legal obligation', tone: 'info' },
@@ -45,6 +46,26 @@ export function Library() {
           <HexPattern />
           <div className="icon-tile"><BookOpen size={20} /></div>
           <p>The library is empty. Run <code>supabase/seed.sql</code> in the Supabase SQL editor to load the demo frameworks.</p>
+        </div>
+      )}
+
+      {frameworks && frameworks.length > 0 && (
+        <div className="ch-grid">
+          <section className="card ch-card" aria-labelledby="lib-reqs">
+            <div className="ch-card-head"><div><h2 id="lib-reqs">Requirements per framework</h2><p>Placeholders are listed but not assessed yet.</p></div></div>
+            <RankedBars rows={[...frameworks]
+              .sort((a, b) => (b.requirement[0]?.count ?? 0) - (a.requirement[0]?.count ?? 0) || a.name.localeCompare(b.name))
+              .map((f) => ({ label: f.name, value: f.requirement[0]?.count ?? 0, muted: f.placeholder, sub: f.placeholder ? 'Placeholder' : f.category }))} />
+          </section>
+          <section className="card ch-card" aria-labelledby="lib-types">
+            <div className="ch-card-head"><div><h2 id="lib-types">By type</h2><p>What kind of rulebook each one is.</p></div></div>
+            <div className="ch-hero"><b>{frameworks.length}</b><span>frameworks in the library</span></div>
+            <SegmentedBar unit="framework" label="Framework types" parts={[
+              { label: 'Legal obligation', value: frameworks.filter((f) => f.type === 'LEGAL').length, color: CHART.purple },
+              { label: 'Voluntary standard', value: frameworks.filter((f) => f.type === 'VOLUNTARY').length, color: CHART.green },
+              { label: 'Checklist', value: frameworks.filter((f) => f.type === 'CHECKLIST').length, color: CHART.amber },
+            ]} />
+          </section>
         </div>
       )}
 

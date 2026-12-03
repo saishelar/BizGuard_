@@ -8,6 +8,7 @@ import { InviteBanner } from '../components/InviteBits'
 import { useTitle } from '../components/hooks'
 import { ApiError } from '../lib/api'
 import { pendingInvite, previewInvite, savePendingInvite, tokenFromHash, type PendingInvite } from '../lib/invite'
+import { LoadingScreen } from '../components/LoadingScreen'
 
 type State = { kind: 'loading' } | { kind: 'invalid'; message: string } | { kind: 'ok'; invite: PendingInvite }
 
@@ -58,7 +59,7 @@ export function Join() {
     }
   }
 
-  if (state.kind === 'loading') return <div className="page-status" aria-busy="true">Checking your invite…</div>
+  if (state.kind === 'loading') return <LoadingScreen label="Checking your invite" sub="Making sure the link is valid." />
 
   if (state.kind === 'invalid') {
     return (

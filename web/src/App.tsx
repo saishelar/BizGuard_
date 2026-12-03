@@ -34,7 +34,7 @@ export default function App() {
         <Feedback />
         <ErrorBoundary>
         <Routes>
-          <Route path="/" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#EAF8F1' }} />}><Landing /></Suspense>} />
+          <Route path="/" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#d8ffe5' }} />}><Landing /></Suspense>} />
           <Route path="/sign-in" element={<SignIn />} />
           <Route path="/register" element={<Register />} />
           <Route path="/auth/callback" element={<AuthCallback />} />

@@ -36,8 +36,8 @@ export function Honeycomb({ chips = true }: { chips?: boolean }) {
             <pattern id={`hc-${id}`} width={W} height={H} patternUnits="userSpaceOnUse">
               {CENTRES.map(([x, y]) => (
                 <g key={`${x}-${y}`}>
-                  <polygon points={hex(x, y, R)} fill="none" stroke="#020403" strokeWidth="7" />
-                  <polygon points={hex(x, y, R - 4.5)} fill="rgba(2,4,3,0.06)" stroke="rgba(220,255,240,0.45)" strokeWidth="0.8" />
+                  <polygon points={hex(x, y, R)} fill="none" stroke="#d8ffe5" strokeWidth="7" />
+                  <polygon points={hex(x, y, R - 4.5)} fill="rgba(255,255,255,0.35)" stroke="rgba(220,255,240,0.45)" strokeWidth="0.8" />
                 </g>
               ))}
             </pattern>
@@ -59,7 +59,7 @@ export function Honeycomb({ chips = true }: { chips?: boolean }) {
 }
 
 /** Flat, faint hex outline pattern for light sections and empty states. */
-export function HexPattern({ color = 'rgba(34,196,135,0.18)' }: { color?: string }) {
+export function HexPattern({ color = 'rgba(72,18,100,0.10)' }: { color?: string }) {
   const id = useId().replace(/:/g, '')
   return (
     <svg className="hexbg" width="100%" height="100%" aria-hidden="true">

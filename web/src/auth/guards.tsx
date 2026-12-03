@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { ErrorScreen, ERRORS } from '../components/ErrorScreen'
 import type { Role } from '../lib/api'
 import { useAuth } from './context'
+import { LoadingScreen } from '../components/LoadingScreen'
 
 const CAN_EDIT_PROFILE: Role[] = ['OWNER', 'COMPLIANCE_MANAGER']
 
@@ -10,16 +11,15 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const { session, me, pendingSignup, needsMfa, loading, error, signOut } = useAuth()
   const location = useLocation()
 
-  if (loading) return <div className="page-status" aria-busy="true">Loading your workspace…</div>
+  if (loading) return <LoadingScreen />
   if (!session) return <Navigate to="/sign-in" replace state={{ from: location.pathname }} />
   if (needsMfa) return <Navigate to="/verify-2fa" replace state={{ from: location.pathname }} />
   if (pendingSignup) return <Navigate to="/complete-signup" replace />
   if (!me) {
     return (
-      <div className="page-status">
-        <p>{error ?? 'Your account is not linked to a business yet.'}</p>
+      <LoadingScreen label="We couldn't open your workspace" sub={error ?? 'Your account is not linked to a business yet.'}>
         <button className="btn btn-secondary" onClick={() => void signOut()}>Sign out</button>
-      </div>
+      </LoadingScreen>
     )
   }
   // Owners finish the business profile first; everything else depends on it.

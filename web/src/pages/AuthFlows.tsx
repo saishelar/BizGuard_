@@ -11,6 +11,7 @@ import { useTitle } from '../components/hooks'
 import { api, ApiError, USERNAME_PATTERN } from '../lib/api'
 import { clearPendingInvite, pendingInvite, signupRoleFor } from '../lib/invite'
 import { supabase } from '../lib/supabase'
+import { LoadingScreen } from '../components/LoadingScreen'
 
 /** Google (and later Apple) send people back here; we then route them to the right place. */
 export function AuthCallback() {
@@ -32,7 +33,7 @@ export function AuthCallback() {
       </EntryLayout>
     )
   }
-  return <div className="page-status" aria-busy="true">Signing you in…</div>
+  return <LoadingScreen label="Signing you in" sub="Checking your sign-in link." />
 }
 
 /** After Google sign-in: pick a username (optional), say who you are, accept the terms. */
@@ -53,7 +54,7 @@ export function CompleteSignup() {
     if (pendingSignup?.name && !v.fullName) setV((s) => ({ ...s, fullName: pendingSignup.name ?? '' }))
   }, [pendingSignup, v.fullName])
 
-  if (loading) return <div className="page-status">Loading…</div>
+  if (loading) return <LoadingScreen label="Just a moment" sub="" />
   if (!session) return <Navigate to="/sign-in" replace />
   if (me) return <Navigate to="/app" replace />
 

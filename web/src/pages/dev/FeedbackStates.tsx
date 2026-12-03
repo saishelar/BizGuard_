@@ -1,6 +1,7 @@
 import { Route, Routes, Link } from 'react-router-dom'
 import { ErrorCard, Notice } from '../../components/Feedback'
 import { ERRORS } from '../../components/ErrorScreen'
+import { LoadingScreen } from '../../components/LoadingScreen'
 import { PublicError } from '../../components/PublicError'
 import { LightBar } from '../../components/LightBits'
 import { useTitle } from '../../components/hooks'
@@ -14,6 +15,7 @@ export default function FeedbackStates() {
   return (
     <Routes>
       <Route index element={<Gallery />} />
+      <Route path="loading" element={<LoadingScreen />} />
       {(['404', '403', '500', '503'] as const).map((c) => (
         <Route key={c} path={c} element={<PublicError config={ERRORS[c]} onRetry={() => toast.info('Retry pressed', 'In the app this reloads the page.')} />} />
       ))}
@@ -45,6 +47,7 @@ function Gallery() {
             {(['404', '403', '500', '503'] as const).map((c) => (
               <Link key={c} className="btn btn-secondary btn-sm" to={`/states/${c}`}>{c} · {ERRORS[c].name}</Link>
             ))}
+            <Link className="btn btn-secondary btn-sm" to="/states/loading">Loading screen</Link>
           </div>
         </section>
 

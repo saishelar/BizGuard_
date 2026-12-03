@@ -1,4 +1,4 @@
-import { ArrowRight, ExternalLink, FileSearch, Info, ListChecks, RotateCw, Scale } from 'lucide-react'
+import { ArrowRight, ExternalLink, FileSearch, Info, RotateCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/context'
@@ -9,28 +9,8 @@ import { ErrorScreen, fullPageError } from '../components/ErrorScreen'
 import { LoadError } from '../components/Feedback'
 import { useTitle } from '../components/hooks'
 import { api } from '../lib/api'
-
-type Label = 'APPLICABLE' | 'POTENTIALLY_APPLICABLE' | 'NEEDS_REVIEW' | 'NOT_APPLICABLE'
-
-interface FrameworkResult {
-  code: string
-  name: string
-  category: string
-  type: 'LEGAL' | 'VOLUNTARY' | 'CHECKLIST'
-  description: string | null
-  placeholder: boolean
-  requirementCount: number
-  label: Label
-  reasons: { ruleCode: string; reason: string; sourceUrl: string | null }[]
-  lawPath: string | null
-}
-
-interface ApplicabilityResponse {
-  profileComplete: boolean
-  profileUpdatedAt: string | null
-  evaluatedAt: string
-  results: FrameworkResult[]
-}
+import { requirementRows, resultParts, type ApplicabilityResponse, type FrameworkResult, type Label } from '../lib/applicability'
+import { RankedBars, SegmentedBar } from '../components/charts'
 
 const TYPE_LABEL: Record<FrameworkResult['type'], string> = {
   LEGAL: 'Legal obligation', VOLUNTARY: 'Voluntary standard', CHECKLIST: 'Checklist',
@@ -91,19 +71,26 @@ export function Applicability() {
 
       {data && data.profileComplete && (
         <>
-          <div className="grid-3 ap-stats">
-            <div className="card">
-              <div className="stat-label"><ListChecks size={16} /> Likely to matter</div>
-              <div className="stat-value num">{count(['APPLICABLE', 'POTENTIALLY_APPLICABLE'])}</div>
-            </div>
-            <div className="card">
-              <div className="stat-label"><Info size={16} /> Needs review</div>
-              <div className="stat-value num">{count(['NEEDS_REVIEW'])}</div>
-            </div>
-            <div className="card">
-              <div className="stat-label"><Scale size={16} /> Not flagged</div>
-              <div className="stat-value num">{notApplicable.length}</div>
-            </div>
+          <div className="ch-grid">
+            <section className="card ch-card" aria-labelledby="ap-split">
+              <div className="ch-card-head">
+                <div>
+                  <h2 id="ap-split">How your frameworks split</h2>
+                  <p>{data.results.length} frameworks checked against your profile.</p>
+                </div>
+              </div>
+              <div className="ch-hero"><b>{count(['APPLICABLE', 'POTENTIALLY_APPLICABLE'])}</b><span>likely to matter for your business</span></div>
+              <SegmentedBar parts={resultParts(data.results)} unit="framework" label="Applicability results" />
+            </section>
+            <section className="card ch-card" aria-labelledby="ap-reqs">
+              <div className="ch-card-head">
+                <div>
+                  <h2 id="ap-reqs">Requirements to check</h2>
+                  <p>Per framework that may matter or needs review.</p>
+                </div>
+              </div>
+              <RankedBars rows={requirementRows(data.results)} empty="No framework is flagged yet." />
+            </section>
           </div>
 
           {flagged.length === 0 && (

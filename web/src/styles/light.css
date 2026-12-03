@@ -7,8 +7,8 @@
 @import '@fontsource-variable/fraunces';
 @import '@fontsource-variable/dm-sans';
 
-/* Light pages only: an error card inside the dark app must not repaint the app background. */
-body:has(.lt):not(:has(.app)) { background: #d8ffe5; }
+
+body:has(.lt) { background: #d8ffe5; }
 
 .lt {
   --bg: #d8ffe5;
@@ -517,8 +517,8 @@ a.lt-logo:hover { color: #2a996f; }
 .lt .dp-foot .link-btn { font-size: 0.85rem; font-weight: 600; color: #481264; }
 
 /* − / + number */
-.lt .num { display: flex; height: 48px; border: 1.5px solid rgba(72, 18, 100, 0.16); border-radius: 12px; background: #fff; overflow: hidden; transition: border-color 0.2s, box-shadow 0.25s; }
-.lt .num:focus-within { border-color: #2a996f; box-shadow: 0 0 0 4px rgba(101, 251, 168, 0.4); }
+.lt div.num:has(> button) { display: flex; height: 48px; border: 1.5px solid rgba(72, 18, 100, 0.16); border-radius: 12px; background: #fff; overflow: hidden; transition: border-color 0.2s, box-shadow 0.25s; }
+.lt div.num:has(> button):focus-within { border-color: #2a996f; box-shadow: 0 0 0 4px rgba(101, 251, 168, 0.4); }
 .lt .num button { width: 48px; flex: none; border: 0; background: #f3faf6; color: #481264; display: grid; place-items: center; cursor: pointer; transition: background 0.2s, color 0.2s; }
 .lt .num button:hover:not(:disabled) { background: #481264; color: #65fba8; }
 .lt .num button:disabled { color: #c9bfd2; cursor: not-allowed; }
