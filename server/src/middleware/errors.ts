@@ -24,10 +24,21 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     });
     return;
   }
+  // Malformed or oversized request bodies: answer plainly, never with internals.
+  const type = (err as { type?: string } | null)?.type;
+  if (type === 'entity.parse.failed') {
+    res.status(400).json({ error: 'The request could not be read.' });
+    return;
+  }
+  if (type === 'entity.too.large') {
+    res.status(413).json({ error: 'The request is too large.' });
+    return;
+  }
   if (err instanceof HttpError) {
     res.status(err.status).json({ error: err.message, ...(err.details ? { details: err.details } : {}) });
     return;
   }
-  console.error(err);
+  // Log the error for us; the client only ever sees a generic message (no stack, SQL or IDs).
+  console.error(err instanceof Error ? `${err.name}: ${err.message}` : err);
   res.status(500).json({ error: 'Something went wrong. Please try again.' });
 }

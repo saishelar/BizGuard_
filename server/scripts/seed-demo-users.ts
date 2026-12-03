@@ -32,26 +32,26 @@ async function findAuthUserId(email: string): Promise<string | null> {
   }
 }
 
-async function ensureUser(email: string, name: string, role: string, orgId: number) {
+async function ensureUser(email: string, name: string, role: string, orgId: number, username: string) {
   let userId = await findAuthUserId(email);
   if (!userId) {
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name } });
     if (error) throw error;
     userId = data.user.id;
   }
-  const { error } = await admin.from('app_user').upsert({ user_id: userId, org_id: orgId, name, role, active: true });
+  const { error } = await admin.from('app_user').upsert({ user_id: userId, org_id: orgId, name, role, username, active: true });
   if (error) throw error;
-  console.log(`  ${role.padEnd(18)} ${email}`);
+  console.log(`  ${role.padEnd(18)} ${email.padEnd(30)} username: ${username}`);
 }
 
 const platformOrg = await ensureOrg('BizGuard Platform');
 const demoOrg = await ensureOrg('Shree Ganesh Textiles (demo)');
 
 console.log('Demo accounts (password = DEMO_PASSWORD):');
-await ensureUser('admin@bizguard.test', 'Platform Admin', 'ADMIN', platformOrg);
-await ensureUser('owner@demo.bizguard.test', 'Demo Owner', 'OWNER', demoOrg);
-await ensureUser('manager@demo.bizguard.test', 'Demo Compliance Manager', 'COMPLIANCE_MANAGER', demoOrg);
-await ensureUser('employee@demo.bizguard.test', 'Demo Employee', 'EMPLOYEE', demoOrg);
+await ensureUser('admin@bizguard.test', 'Platform Admin', 'ADMIN', platformOrg, 'admin');
+await ensureUser('owner@demo.bizguard.test', 'Demo Owner', 'OWNER', demoOrg, 'demo.owner');
+await ensureUser('manager@demo.bizguard.test', 'Demo Compliance Manager', 'COMPLIANCE_MANAGER', demoOrg, 'demo.manager');
+await ensureUser('employee@demo.bizguard.test', 'Demo Employee', 'EMPLOYEE', demoOrg, 'demo.employee');
 
 // Sample profile (fictional business; identifier values are format examples, not real registrations).
 const { error } = await admin.from('business_profile').upsert(

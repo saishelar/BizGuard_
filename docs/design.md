@@ -237,16 +237,22 @@ Short sentences, active voice, no legal claims. Buttons are verbs ("Save and che
 
 ---
 
-## 15. Landing page v4 (light, 3D, scroll-driven)
+## 15. Landing page v5 (matches the reference video)
 
-The public landing page (`web/src/landing/`) uses its own light, minimal theme, inspired by playful scroll-driven fintech sites. The app screens keep the dark theme above. Everything is scoped under `.lp` in `landing.css`.
+The public landing page (`web/src/landing/`) follows a playful, scroll-driven reference site: its colours, section order and scroll behaviour, with BizGuard's own words, logo and content (no copied text, logos or photos). The app screens keep the dark theme above. Everything is scoped under `.lp` in `landing.css`.
 
-- **Logo A:** lowercase "bizguard" in DM Sans Bold inside a rounded outline. Mint-deep `#1B9C6B` on light, mint `#4FDDA0` on navy. Favicon: a rounded outlined tile with a "b".
-- **Palette:** pale mint `#EAF8F1` background, ink navy `#12213F` text and buttons, mint `#4FDDA0`, mint-deep `#1B9C6B`, accents teal `#2BB6C4` and orange `#FF8A4C`.
-- **Type:** Fraunces (display serif, weight 650) for headlines; DM Sans for body text.
-- **3D (Three.js via React Three Fiber, lazy-loaded):**
-  - Hero: a mint shield; six proof tokens (GST, PAN, Udyam, DPDP, ISO, CERT-In) float around it and fly into it as you scroll. The hero is pinned on desktop, and the "Proof collected" chips fill in step.
-  - Marquee: a row of marbled mint discs slides with scroll above a giant serif "Know it · Prove it · Fix it" line moving the other way.
-- **Other scroll effects (GSAP ScrollTrigger):** a rotating "readiness · not certification" badge, section reveals, readiness capsules that fill with a counting number, and framework cards that fan out from a stack.
-- **Sections:** hero, disc marquee, a five-step pill carousel, readiness score capsules, framework card stack, mint CTA band, navy footer with the large outlined logo.
-- **Performance:** WebGL canvases stop rendering when off screen. Reduced motion shows the final state with no pinning or animation. The 3D code ships in its own chunk, loaded only on `/`.
+- **Logo A:** lowercase "bizguard" in DM Sans Bold inside a rounded outline, in mint.
+- **Palette (sampled from the video):** page `#D8FFE5`, bright mint shapes `#65FBA8`, purple text, buttons and footer `#481264`, dark green card `#2A996F`, pill track `#ADF7D1`, marquee `#4DE192`, coins `#93FFCD` with `#219262` labels. Feature card states: `#D6F3FB`, `#D7FFE9`, `#DEFFD4`, `#E4ECFB`, `#FBF9D6`.
+- **Type:** Fraunces (sharp display serif, SOFT 0) for headings; DM Sans for body text.
+- **Sections and effects, in order:**
+  1. Hero (pinned): Three.js orthographic scene; 15 registration coins (GST, PAN, Udyam, DPDP...) drop with a bounce into a flat mint shield and pile up as you scroll. A rotating "Readiness, not certification" badge.
+  2. Stacked card carousel: a dark green card with coloured cards peeking behind it, driven by the pill slider (`TrackSlider.tsx`): only the selected slot is filled, and the block slides to the next slot and takes that card's colour; the selected label sits in a hand-drawn double oval; hovering another slot reveals its label and draws the oval, which erases on leave; round arrow buttons overlap the bar ends.
+  3. Disc marquee: marbled 3D discs slide one way, the giant "Prove your readiness with bizguard" line the other.
+  4. Pinned feature card: scroll swaps its colour and content through five features, each with its own illustration.
+  5. Stories carousel (illustrative examples, labelled as such): wider, centred layout with large quote and card stack.
+  6. "Start Today" mint band that sticks to the top while the white panel (comparison table and 15-day plan) slides up over it.
+  7. 15-day readiness plan: a purple-headed calendar you step through with arrows.
+  8. Purple footer tucked under the page's rounded bottom; the giant logo (`FooterLogo.tsx`) appears as an empty thin outline and fills with mint from top to bottom while it scrolls up the screen (no pinning; starts as it enters, done as it nears the top, with scrub smoothing), then lifts up-left over a dark copy for a 3D shadow; tied to scroll and reversible; hover cards that reveal a button; link columns.
+- **Sizing:** base sizes match the reference at a 1280px-wide window (80px hero headline, 1117px cards, 120px marquee). On desktop every size is multiplied by `--k` = 0.76 × window width / 1280 (0.66 to 1.3), set from JS, so the page keeps the same proportions on any screen. Phones (< 900px) use their own fixed sizes.
+- **Hero coins:** the shield starts empty and the coins drop automatically about half a second after the 3D scene appears (timed by the real clock, not scroll).
+- **Performance:** WebGL canvases pause off screen; reduced motion shows the final state; the 3D code loads only on `/`.

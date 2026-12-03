@@ -2,12 +2,16 @@ import { supabase } from './supabase'
 
 export class ApiError extends Error {
   readonly status: number
+  readonly code?: string
   readonly fields: { field: string; message: string }[]
+  readonly body: Record<string, unknown> | null
 
-  constructor(status: number, message: string, fields: { field: string; message: string }[] = []) {
+  constructor(status: number, message: string, body: Record<string, unknown> | null = null) {
     super(message)
     this.status = status
-    this.fields = fields
+    this.body = body
+    this.code = typeof body?.code === 'string' ? body.code : undefined
+    this.fields = Array.isArray(body?.fields) ? (body!.fields as { field: string; message: string }[]) : []
   }
 }
 
@@ -22,21 +26,22 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   let res: Response
   try {
-    res = await fetch(`/api${path}`, { ...init, headers })
+    res = await fetch(`/api${path}`, { ...init, headers, credentials: 'omit' })
   } catch {
-    throw new ApiError(0, 'Cannot reach the BizGuard API. Check that the server is running on port 4000.')
+    throw new ApiError(0, 'Cannot reach the BizGuard server. Check your connection and try again.')
   }
 
   const body = res.status === 204 ? null : await res.json().catch(() => null)
-  if (!res.ok) throw new ApiError(res.status, body?.error ?? `Request failed (${res.status})`, body?.fields)
+  if (!res.ok) throw new ApiError(res.status, body?.error ?? `Request failed (${res.status})`, body)
   return body as T
 }
 
-export type Role = 'ADMIN' | 'OWNER' | 'COMPLIANCE_MANAGER' | 'EMPLOYEE'
+export type Role = 'ADMIN' | 'OWNER' | 'COMPLIANCE_MANAGER' | 'EMPLOYEE' | 'CONSULTANT' | 'AUDITOR'
 
 export interface Me {
-  user: { userId: string; orgId: number; role: Role; name: string; email: string | null }
+  user: { userId: string; orgId: number; role: Role; name: string; email: string | null; username?: string | null }
   organization: { org_id: number; name: string } | null
+  onboarding: { step: number; complete: boolean }
 }
 
 export interface FrameworkSummary {
@@ -55,4 +60,9 @@ export const ROLE_LABEL: Record<Role, string> = {
   OWNER: 'Business owner',
   COMPLIANCE_MANAGER: 'Compliance manager',
   EMPLOYEE: 'Employee',
+  CONSULTANT: 'CA / consultant',
+  AUDITOR: 'Auditor',
 }
+
+/** Same rules as the server (server/src/modules/auth/auth.schemas.ts). */
+export const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._]{1,18}[a-z0-9]$/

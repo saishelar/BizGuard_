@@ -1,155 +1,145 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useMemo, useRef, type MutableRefObject } from 'react'
+import { useLayoutEffect, useMemo, useRef, type MutableRefObject } from 'react'
 import * as THREE from 'three'
-import { PALETTE, tokenFace } from './textures'
-
-type Tone = 'mint' | 'teal' | 'orange'
-interface TokenDef {
-  label: string
-  tone: Tone
-  start: [number, number, number]
-  end: [number, number, number]
-  endTilt: number
-}
+import { coinFace, PALETTE } from './textures'
 
 /**
- * Six proof tokens. They float around the shield at the top of the page and drop into it as the
- * visitor scrolls: "attach the proof you already hold".
+ * Hero scene, matching the reference: a flat bright-mint shape that coins drop into, one by one,
+ * as the visitor scrolls, until they pile up and fill it. Our shape is a shield and the coins are
+ * Indian business registrations and proofs.
  */
-const TOKENS: TokenDef[] = [
-  { label: 'GST', tone: 'mint', start: [-2.1, 1.7, 0.6], end: [-0.68, 0.72, 0.62], endTilt: 0.12 },
-  { label: 'PAN', tone: 'mint', start: [2.15, 1.95, 0.4], end: [0.7, 0.78, 0.66], endTilt: -0.18 },
-  { label: 'Udyam', tone: 'teal', start: [2.1, -1.15, 0.8], end: [-0.72, -0.28, 0.7], endTilt: -0.06 },
-  { label: 'DPDP', tone: 'mint', start: [-2.15, -0.85, 0.5], end: [0.72, -0.22, 0.74], endTilt: 0.2 },
-  { label: 'ISO', tone: 'orange', start: [0.65, 2.55, 0.3], end: [0.02, -1.08, 0.78], endTilt: 0.08 },
-  { label: 'CERT-In', tone: 'mint', start: [-0.95, 2.6, 0.7], end: [0.0, 1.62, 0.6], endTilt: -0.1 },
+
+const R = 0.5
+const THICK = 0.14
+
+// Pile, filled bottom-up. [x, y, final spin, label]
+const PILE: [number, number, number, string][] = [
+  [-0.55, -1.72, 0.2, 'GST'],
+  [0.55, -1.7, -0.5, 'PAN'],
+  [-1.62, -0.92, 0.1, 'Udyam'],
+  [-0.52, -0.84, 0.7, 'DPDP'],
+  [0.56, -0.88, -0.15, 'ISO'],
+  [1.66, -0.94, 1.4, 'TAN'],
+  [-1.85, 0.02, -0.6, 'EPF'],
+  [-0.78, 0.08, 0.3, 'CERT-In'],
+  [0.32, 0.05, -1.3, 'ESIC'],
+  [1.42, 0.1, 0.4, 'FSSAI'],
+  [-1.3, 0.98, 0.9, 'IEC'],
+  [-0.2, 1.0, -0.2, 'ITR'],
+  [0.92, 0.95, 1.2, 'Licence'],
+  [1.95, 0.9, -0.4, 'Consent'],
+  [-0.62, 1.86, 0.5, 'Policy'],
 ]
 
-const RADIUS = 0.56
-const THICK = 0.17
-
-function shieldGeometry(): THREE.ExtrudeGeometry {
+function shieldShape(): THREE.Shape {
   const s = new THREE.Shape()
-  s.moveTo(0, 2.05)
-  s.lineTo(1.7, 1.45)
-  s.lineTo(1.7, 0.15)
-  s.quadraticCurveTo(1.62, -1.35, 0, -2.05)
-  s.quadraticCurveTo(-1.62, -1.35, -1.7, 0.15)
-  s.lineTo(-1.7, 1.45)
+  const w = 2.45
+  s.moveTo(0, 2.75)
+  s.lineTo(w, 1.95)
+  s.lineTo(w, -0.35)
+  s.quadraticCurveTo(w, -2.0, 0, -2.75)
+  s.quadraticCurveTo(-w, -2.0, -w, -0.35)
+  s.lineTo(-w, 1.95)
   s.closePath()
-  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.45, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.14, bevelSegments: 8, curveSegments: 32 })
-  geo.center()
-  return geo
+  return s
 }
 
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t))
+function bounceOut(t: number): number {
+  const n = 7.5625
+  const d = 2.75
+  if (t < 1 / d) return n * t * t
+  if (t < 2 / d) return n * (t -= 1.5 / d) * t + 0.75
+  if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + 0.9375
+  return n * (t -= 2.625 / d) * t + 0.984375
+}
 
-function Token({ def, index, progress }: { def: TokenDef; index: number; progress: MutableRefObject<number> }) {
+function Coin({ index, progress }: { index: number; progress: MutableRefObject<number> }) {
+  const [x, y, spin, label] = PILE[index]!
   const ref = useRef<THREE.Mesh>(null)
   const materials = useMemo(() => {
-    const side = new THREE.MeshStandardMaterial({ color: def.tone === 'orange' ? '#E8763C' : def.tone === 'teal' ? '#1E9AA7' : PALETTE.mintDeep, roughness: 0.45, metalness: 0.05 })
-    const face = new THREE.MeshStandardMaterial({ map: tokenFace(def.label, def.tone), roughness: 0.35, metalness: 0.02 })
+    const side = new THREE.MeshStandardMaterial({ color: PALETTE.coinEdge, roughness: 0.6 })
+    const face = new THREE.MeshBasicMaterial({ map: coinFace(label) })
     return [side, face, face]
-  }, [def.label, def.tone])
+  }, [label])
+  // Each coin drops in turn; the shield starts empty.
+  const start = (index / PILE.length) * 0.86
+  const fromX = x + (index % 2 ? 0.6 : -0.5)
+  const fromSpin = spin + (index % 3) - 1.4
+  const tiltX = ((index * 37) % 7) / 7 - 0.5
 
-  // Tumbled start orientation; flat, facing the camera at the end with a small resting tilt.
-  const qStart = useMemo(() => new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 + 0.5 - index * 0.17, 0.6 - index * 0.21, index * 0.4 - 0.9)), [index])
-  const qEnd = useMemo(() => new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, def.endTilt)), [def.endTilt])
-  const start = useMemo(() => new THREE.Vector3(...def.start), [def.start])
-  const end = useMemo(() => new THREE.Vector3(...def.end), [def.end])
-  const tmp = useMemo(() => new THREE.Vector3(), [])
-  const qTmp = useMemo(() => new THREE.Quaternion(), [])
-  const spin = useMemo(() => new THREE.Quaternion(), [])
-
-  useFrame(({ clock }) => {
+  useFrame(() => {
     const m = ref.current
     if (!m) return
-    const t = clock.getElapsedTime()
-    const p = ease(clamp01((progress.current - index * 0.085) / 0.5))
-    const float = 1 - p
-
-    tmp.lerpVectors(start, end, p)
-    tmp.y += Math.sin(p * Math.PI) * 0.55 // arc on the way in
-    tmp.y += Math.sin(t * 1.1 + index * 1.7) * 0.09 * float
-    m.position.copy(tmp)
-
-    qTmp.copy(qStart).slerp(qEnd, p)
-    spin.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.sin(t * 0.7 + index) * 0.35 * float)
-    m.quaternion.copy(spin.multiply(qTmp))
-    const s = 0.9 + 0.1 * p
-    m.scale.setScalar(s)
+    const p = clamp01((progress.current - start) / 0.14)
+    const b = bounceOut(p)
+    m.visible = p > 0
+    m.position.set(fromX + (x - fromX) * b, 6.5 + (y - 6.5) * b, 0.3 + index * 0.012)
+    // Spin about the coin's own axis (local Y); tip slightly toward the camera while falling.
+    m.rotation.set(Math.PI / 2 + tiltX * 0.5 * (1 - p) + tiltX * 0.1, fromSpin + (spin - fromSpin) * b, 0)
   })
 
   return (
-    <mesh ref={ref} material={materials} castShadow>
-      <cylinderGeometry args={[RADIUS, RADIUS, THICK, 64, 1]} />
+    <mesh ref={ref} material={materials} rotation={[Math.PI / 2, spin, 0]} visible={false}>
+      <cylinderGeometry args={[R, R, THICK, 64, 1]} />
     </mesh>
   )
 }
 
-function Shield({ progress }: { progress: MutableRefObject<number> }) {
-  const geo = useMemo(shieldGeometry, [])
-  const ref = useRef<THREE.Mesh>(null)
-  const inner = useMemo(shieldGeometry, [])
-  const plate = useRef<THREE.MeshStandardMaterial>(null)
-  const dim = useMemo(() => new THREE.Color('#7FE8BC'), [])
-  const lit = useMemo(() => new THREE.Color('#B8F5DA'), [])
-  useFrame(() => {
-    plate.current?.color.lerpColors(dim, lit, clamp01(progress.current * 1.2))
-  })
-  return (
-    <group>
-      <mesh ref={ref} geometry={geo} receiveShadow>
-        <meshStandardMaterial color={PALETTE.mint} roughness={0.55} metalness={0.02} />
-      </mesh>
-      {/* Raised inner plate: gives the shield a rim, and brightens as proof arrives. */}
-      <mesh geometry={inner} position={[0, 0.02, 0.2]} scale={[0.84, 0.84, 0.5]}>
-        <meshStandardMaterial ref={plate} color="#7FE8BC" roughness={0.5} />
-      </mesh>
-    </group>
-  )
+/** Keeps the shield the same apparent size as the canvas resizes (orthographic camera). */
+function FitCamera() {
+  const { camera, size } = useThree()
+  useLayoutEffect(() => {
+    const cam = camera as THREE.OrthographicCamera
+    cam.zoom = Math.min(size.height / 6.4, size.width / 5.6)
+    cam.updateProjectionMatrix()
+  }, [camera, size])
+  return null
 }
 
-function Rig({ children }: { children: React.ReactNode }) {
-  const group = useRef<THREE.Group>(null)
-  const { pointer } = useThree()
+/**
+ * Plays the drop on its own: progress runs 0 to 1 over a few seconds from the first frame the
+ * scene draws. Real time is used (not frame counts), so throttled frames cannot slow it down.
+ */
+function AutoDrop({ progress }: { progress: MutableRefObject<number> }) {
+  const t0 = useRef<number | null>(null)
   useFrame(() => {
-    const g = group.current
-    if (!g) return
-    g.rotation.y += (pointer.x * 0.22 - g.rotation.y) * 0.05
-    g.rotation.x += (-pointer.y * 0.12 - g.rotation.x) * 0.05
+    const now = performance.now()
+    if (t0.current === null) t0.current = now
+    progress.current = clamp01((now - t0.current - 400) / 4200)
   })
-  return <group ref={group}>{children}</group>
+  return null
 }
 
 export interface ShieldSceneProps {
   progress: MutableRefObject<number>
   active: boolean
+  /** Drop the coins automatically when the scene appears (off for reduced motion). */
+  autoplay?: boolean
 }
 
-/** The hero's real-3D scene. Rendering pauses when it is off screen. */
-export default function ShieldScene({ progress, active }: ShieldSceneProps) {
+export default function ShieldScene({ progress, active, autoplay = true }: ShieldSceneProps) {
+  const geo = useMemo(() => new THREE.ShapeGeometry(shieldShape(), 48), [])
   return (
     <Canvas
       flat
-      shadows
+      orthographic
       dpr={[1, 1.75]}
       frameloop={active ? 'always' : 'never'}
-      camera={{ position: [0, 0, 13], fov: 36 }}
-      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+      camera={{ position: [0, 0, 20], zoom: 90 }}
+      gl={{ antialias: true, alpha: true }}
       aria-hidden="true"
     >
-      <ambientLight intensity={0.75} />
-      <hemisphereLight args={['#ffffff', '#bfe9d6', 0.6]} />
-      <directionalLight position={[-4, 6, 8]} intensity={1.9} castShadow shadow-mapSize={[1024, 1024]} />
-      <directionalLight position={[5, -2, 4]} intensity={0.35} color="#d8f7ea" />
-      <Rig>
-        <Shield progress={progress} />
-        {TOKENS.map((t, i) => (
-          <Token key={t.label} def={t} index={i} progress={progress} />
-        ))}
-      </Rig>
+      <FitCamera />
+      {autoplay && <AutoDrop progress={progress} />}
+      <ambientLight intensity={2.2} />
+      <directionalLight position={[-3, 5, 8]} intensity={0.9} />
+      <mesh geometry={geo}>
+        <meshBasicMaterial color={PALETTE.mint} />
+      </mesh>
+      {PILE.map((_, i) => (
+        <Coin key={i} index={i} progress={progress} />
+      ))}
     </Canvas>
   )
 }

@@ -48,6 +48,8 @@ export function AppShell() {
           <nav className={`nav-links${menuOpen ? ' open' : ''}`} aria-label="Main">
             <NavLink to="/app" end>Overview</NavLink>
             <NavLink to="/app/library">Frameworks</NavLink>
+            {user.role !== 'ADMIN' && <NavLink to="/app/team">Team</NavLink>}
+            <NavLink to="/app/security">Security</NavLink>
             {user.role === 'ADMIN' && <NavLink to="/app/admin">Rules library</NavLink>}
             {SOON.map((s) => (
               <span key={s} className="soon" aria-disabled="true">{s} <span className="chip-soon">Soon</span></span>

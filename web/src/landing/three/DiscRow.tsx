@@ -1,63 +1,79 @@
-import { Canvas, useFrame } from '@react-three/fiber'
-import { useMemo, useRef, type MutableRefObject } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { useLayoutEffect, useMemo, useRef, type MutableRefObject } from 'react'
 import * as THREE from 'three'
-import { marble, PALETTE } from './textures'
+import { marble, ridges } from './textures'
 
-const COUNT = 9
-const GAP = 2.45
+const R = 1.12
+const GAP = R * 2 * 1.1
+const COUNT = 8
+/** Discs on screen should be about this share of the canvas width each, like the reference. */
+const DISC_SHARE = 0.215
 
-function Discs({ progress }: { progress: MutableRefObject<number> }) {
-  const group = useRef<THREE.Group>(null)
+/** Orthographic zoom so every disc looks identical (no perspective skew at the edges). */
+function FitCamera() {
+  const { camera, size } = useThree()
+  useLayoutEffect(() => {
+    const cam = camera as THREE.OrthographicCamera
+    cam.zoom = (size.width * DISC_SHARE) / (R * 2)
+    cam.updateProjectionMatrix()
+  }, [camera, size])
+  return null
+}
+
+function Discs({ shift }: { shift: MutableRefObject<number> }) {
+  const { camera } = useThree()
   const meshes = useRef<(THREE.Mesh | null)[]>([])
-  const mats = useMemo(
-    () =>
-      Array.from({ length: COUNT }, (_, i) => {
-        const side = new THREE.MeshStandardMaterial({ color: PALETTE.mintDeep, roughness: 0.5 })
-        const top = new THREE.MeshStandardMaterial({ map: marble(i + 3), roughness: 0.4 })
-        return [side, top, top]
-      }),
-    [],
-  )
+  const mats = useMemo(() => {
+    const side = new THREE.MeshStandardMaterial({ map: ridges(), roughness: 0.7 })
+    return Array.from({ length: COUNT }, (_, i) => {
+      const top = new THREE.MeshStandardMaterial({ map: marble(i + 3), roughness: 0.6 })
+      return [side, top, top]
+    })
+  }, [])
 
-  useFrame(({ clock }) => {
-    const t = clock.getElapsedTime()
-    const g = group.current
-    if (!g) return
-    // Scroll drives the row sideways; a slow drift keeps it alive when the page is still.
-    g.position.x = -progress.current * GAP * 3 + 1.2
+  useFrame(() => {
+    // shift is in CSS pixels; convert to world units and wrap so the row never runs out.
+    const units = shift.current / (camera as THREE.OrthographicCamera).zoom
+    const span = COUNT * GAP
     meshes.current.forEach((m, i) => {
       if (!m) return
-      m.rotation.z = Math.sin(t * 0.6 + i * 0.8) * 0.06
-      m.position.y = Math.sin(t * 0.9 + i * 0.6) * 0.05
+      let x = (i * GAP - units) % span
+      if (x < 0) x += span
+      m.position.x = x - span / 2
+      m.rotation.y = -units / R + i // the marble turns as the disc rolls
     })
   })
 
   return (
-    <group ref={group} rotation={[0.95, 0, 0]}>
+    <group rotation={[0.68, 0, 0]}>
       {mats.map((m, i) => (
-        <mesh key={i} ref={(el) => { meshes.current[i] = el }} material={m} position={[(i - (COUNT - 1) / 2) * GAP, 0, 0]}>
-          <cylinderGeometry args={[1.05, 1.05, 0.42, 72, 1]} />
+        <mesh key={i} ref={(el) => { meshes.current[i] = el }} material={m}>
+          <cylinderGeometry args={[R, R, 0.36, 96, 1]} />
         </mesh>
       ))}
     </group>
   )
 }
 
-/** A row of thick marbled discs that slides with scroll, above the big marquee headline. */
-export default function DiscRow({ progress, active }: { progress: MutableRefObject<number>; active: boolean }) {
+/**
+ * Row of thick marbled discs. Always drifting; scrolling speeds it up or reverses it.
+ * `shift` (px) is driven by the page's motion loop.
+ */
+export default function DiscRow({ shift, active }: { shift: MutableRefObject<number>; active: boolean }) {
   return (
     <Canvas
       flat
-      dpr={[1, 1.5]}
+      orthographic
+      dpr={[1, 1.75]}
       frameloop={active ? 'always' : 'never'}
-      camera={{ position: [0, 0, 9], fov: 32 }}
+      camera={{ position: [0, 0, 20], zoom: 100 }}
       gl={{ antialias: true, alpha: true }}
       aria-hidden="true"
     >
-      <ambientLight intensity={1.1} />
-      <directionalLight position={[-3, 6, 6]} intensity={1.4} />
-      <directionalLight position={[4, -3, 3]} intensity={0.3} />
-      <Discs progress={progress} />
+      <FitCamera />
+      <ambientLight intensity={1.9} />
+      <directionalLight position={[-3, 8, 6]} intensity={0.7} />
+      <Discs shift={shift} />
     </Canvas>
   )
 }
