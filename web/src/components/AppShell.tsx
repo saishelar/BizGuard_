@@ -6,6 +6,7 @@ import { ROLE_LABEL } from '../lib/api'
 import { PILLARS, visibleItems } from '../lib/pillars'
 import { Logo } from './Brand'
 import { Disclaimer } from './Disclaimer'
+import { HeaderAlerts } from './HeaderAlerts'
 import { useScrolled } from './hooks'
 
 
@@ -94,7 +95,8 @@ export function AppShell() {
             </span>
           </nav>
           <div className="nav-right">
-            {organization && <span className="org muted" style={{ fontSize: '0.9rem' }}>{organization.name}</span>}
+            {user.role !== 'ADMIN' && <HeaderAlerts />}
+            {organization && <span className="org muted hide-md" style={{ fontSize: '0.9rem' }}>{organization.name}</span>}
             <div className="user-menu" ref={userRef}>
               <button aria-haspopup="menu" aria-expanded={userOpen} onClick={() => setUserOpen(!userOpen)}>
                 <span className="avatar">{initials}</span>

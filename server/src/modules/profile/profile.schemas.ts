@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LEGAL_STRUCTURES } from '../licences/licences.schemas.js';
 import { INVESTMENT_RANGES, TURNOVER_RANGES } from './msme.js';
 
 /**
@@ -25,7 +26,7 @@ export const step2Schema = z
     businessName: z.string().trim().min(2, 'Enter your business name').max(200),
     sector: z.string().trim().min(2, 'Choose your sector').max(100),
     businessType: z.enum(['manufacturing', 'services', 'trading']),
-    legalStructure: z.enum(['proprietorship', 'partnership', 'LLP', 'company', 'opc', 'other']),
+    legalStructure: z.enum(LEGAL_STRUCTURES),
     state: z.string().trim().min(2, 'Choose your state').max(60),
     city: z.string().trim().min(2, 'Enter your city').max(80),
     pinCode: z.string().trim().regex(/^[1-9][0-9]{5}$/, 'Enter a 6-digit PIN code'),

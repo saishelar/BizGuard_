@@ -9,7 +9,11 @@ import { applicabilityRoutes } from './modules/applicability/applicability.route
 import { authRoutes } from './modules/auth/auth.routes.js';
 import type { AuthServices } from './modules/auth/auth.service.js';
 import { lawRoutes } from './modules/laws/laws.routes.js';
+import { evidenceRoutes } from './modules/evidence/evidence.routes.js';
 import { libraryRoutes } from './modules/library/library.routes.js';
+import { notificationRoutes } from './modules/notifications/notifications.routes.js';
+import { taskRoutes } from './modules/tasks/tasks.routes.js';
+import { licenceAdminRoutes, licenceRoutes } from './modules/licences/licences.routes.js';
 import { profileRoutes } from './modules/profile/profile.routes.js';
 import { caReviewRoutes, teamRoutes } from './modules/team/team.routes.js';
 
@@ -53,6 +57,11 @@ export function createApp(deps: AppDeps) {
   app.use('/api/profile', signedIn, profileRoutes());
   app.use('/api/library', signedIn, libraryRoutes());
   app.use('/api/applicability', signedIn, applicabilityRoutes());
+  app.use('/api/licences/admin', signedIn, licenceAdminRoutes());
+  app.use('/api/licences', signedIn, licenceRoutes());
+  app.use('/api/tasks', signedIn, taskRoutes());
+  app.use('/api/evidence', signedIn, evidenceRoutes());
+  app.use('/api/notifications', signedIn, notificationRoutes());
   app.use('/api/team', signedIn, teamRoutes(deps.webOrigin));
   app.use('/api/admin', signedIn, caReviewRoutes());
   app.use('/api/admin', signedIn, adminRoutes());

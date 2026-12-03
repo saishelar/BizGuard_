@@ -1,5 +1,6 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
+import { startReminderJob } from './jobs/reminders.js';
 import { supabaseAuthServices } from './modules/auth/auth.service.js';
 
 const config = env();
@@ -13,4 +14,5 @@ const app = createApp({
 
 app.listen(config.PORT, () => {
   console.log(`BizGuard API listening on http://localhost:${config.PORT}`);
+  startReminderJob();
 });

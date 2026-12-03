@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { inviteUrl, newInviteToken } from '../../lib/invites.js';
+import { brandedEmail, mailerConfigured, sendMail } from '../../lib/mailer.js';
 import { authOf, requireRole } from '../../middleware/auth.js';
 import { HttpError } from '../../middleware/errors.js';
 import { caMembershipSchema, caReviewSchema, createInviteSchema, uuidParam } from './team.schemas.js';
@@ -78,7 +79,18 @@ export function teamRoutes(webOrigin: string) {
       throw error;
     }
     await db.from('audit_log').insert({ org_id: user.orgId, user_id: user.userId, action: 'INVITE_SENT', entity: 'invitation', entity_id: data.invite_id });
-    res.status(201).json({ invite: data, inviteUrl: inviteUrl(webOrigin, token) });
+    const link = inviteUrl(webOrigin, token);
+    // With SMTP set up, the invite is emailed; otherwise the owner copies the link from the page.
+    let emailed = false;
+    if (mailerConfigured()) {
+      const mail = brandedEmail({
+        heading: `${user.name} invited you to BizGuard`,
+        lines: [`You have been invited to join your business on BizGuard as ${String(data.role).toLowerCase().replace('_', ' ')}.`, 'The link works once and expires in 7 days. If you did not expect this, you can ignore this email.'],
+        buttonText: 'Accept the invite', buttonUrl: link,
+      });
+      emailed = await sendMail({ to: data.email as string, subject: 'Your BizGuard invite', ...mail });
+    }
+    res.status(201).json({ invite: data, inviteUrl: link, emailed });
   });
 
   router.delete('/invites/:id', requireRole('OWNER'), async (req, res) => {

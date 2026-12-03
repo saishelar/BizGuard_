@@ -13,6 +13,18 @@ import { AuthCallback, CompleteSignup, ForgotPassword, ResetPassword } from './p
 import { DpdpLatest, DpdpVersion } from './pages/dpdp/DpdpPages'
 import { Join } from './pages/Join'
 import { Library } from './pages/Library'
+import { Evidence } from './pages/Evidence'
+import { LicenceAdmin } from './pages/licences/LicenceAdmin'
+import { LicenceBoard } from './pages/licences/LicenceBoard'
+import { LicencePlanner } from './pages/licences/LicencePlanner'
+import { LicenceReport } from './pages/licences/LicenceReport'
+import { Tasks } from './pages/Tasks'
+import { LicenceCalendar } from './pages/licences/LicenceCalendar'
+import { LicenceDetail } from './pages/licences/LicenceDetail'
+import { LicenceNeeds } from './pages/licences/LicenceNeeds'
+import { LicenceRegister } from './pages/licences/LicenceRegister'
+import { LicencesHome } from './pages/licences/LicencesHome'
+import { LicenceSetup } from './pages/licences/LicenceSetup'
 import { Privacy, Terms } from './pages/legal'
 import { Onboarding } from './pages/Onboarding'
 import { Team } from './pages/Team'
@@ -55,7 +67,19 @@ export default function App() {
             <Route path="library" element={<Library />} />
             <Route path="team" element={<Team />} />
             <Route path="security" element={<SecurityPage />} />
+            <Route path="licences" element={<LicencesHome />} />
+            <Route path="licences/setup" element={<LicenceSetup />} />
+            <Route path="licences/needs" element={<LicenceNeeds />} />
+            <Route path="licences/register" element={<LicenceRegister />} />
+            <Route path="licences/calendar" element={<LicenceCalendar />} />
+            <Route path="licences/r/:code" element={<LicenceDetail />} />
+            <Route path="licences/board" element={<LicenceBoard />} />
+            <Route path="licences/planner" element={<LicencePlanner />} />
+            <Route path="licences/report" element={<LicenceReport />} />
+            <Route path="tasks" element={<Tasks />} />
+            <Route path="evidence" element={<Evidence />} />
             <Route path="admin" element={<RequireRole roles={['ADMIN']}><AdminRules /></RequireRole>} />
+            <Route path="admin/licences" element={<RequireRole roles={['ADMIN']}><LicenceAdmin /></RequireRole>} />
             <Route path="*" element={<ErrorScreen config={ERRORS['404']} />} />
           </Route>
           {FeedbackStates && <Route path="/states/*" element={<Suspense fallback={null}><FeedbackStates /></Suspense>} />}

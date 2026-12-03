@@ -1,0 +1,19 @@
+<!-- Supabase > Authentication > Emails > "Confirm signup". Subject: Your BizGuard code: {{ .Token }} -->
+<!doctype html>
+<html>
+<body style="margin:0;background:#d8ffe5;font-family:Arial,Helvetica,sans-serif;color:#301146">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px">
+    <tr><td align="center">
+      <table role="presentation" width="520" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;padding:32px">
+        <tr><td style="font-size:20px;font-weight:bold;color:#481264;padding-bottom:18px">bizguard</td></tr>
+        <tr><td style="font-size:22px;font-weight:bold;padding-bottom:10px">Confirm your email</td></tr>
+        <tr><td style="font-size:15px;line-height:1.55;color:#5a4a6a;padding-bottom:18px">Enter this code on the BizGuard sign-up page to finish creating your account for {{ .Email }}.</td></tr>
+        <tr><td align="center" style="padding:6px 0 22px">
+          <div style="display:inline-block;font-size:34px;letter-spacing:10px;font-weight:bold;color:#481264;background:#f2fbf6;border:1px solid #d9c8e3;border-radius:12px;padding:14px 22px">{{ .Token }}</div>
+        </td></tr>
+        <tr><td style="font-size:13px;line-height:1.5;color:#7a6b88">The code expires soon and works once. If you did not sign up for BizGuard, you can ignore this email.</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

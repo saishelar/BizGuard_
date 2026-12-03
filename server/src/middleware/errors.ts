@@ -47,7 +47,9 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     return;
   }
   if (err instanceof HttpError) {
-    res.status(err.status).json({ error: err.message, ...(err.details ? { details: err.details } : {}) });
+    // `{ fields: [...] }` details are sent the same way as zod errors, so forms show them under the field.
+    const fields = (err.details as { fields?: unknown } | undefined)?.fields;
+    res.status(err.status).json({ error: err.message, ...(Array.isArray(fields) ? { fields } : err.details ? { details: err.details } : {}) });
     return;
   }
   if (isServiceUnavailable(err)) {

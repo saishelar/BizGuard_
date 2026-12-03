@@ -1,14 +1,14 @@
 import { Briefcase, Building2, Check, CircleAlert, Factory, Info, ShieldCheck, Store, User, Users, UsersRound } from 'lucide-react'
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
-import { FieldError } from '../components/AuthBits'
 import { LightBar } from '../components/LightBits'
 import { ChoiceTiles, LiveCard, NumberStepper, PhoneInput } from '../components/form/Controls'
 import { DatePicker } from '../components/form/DatePicker'
-import { Dropdown } from '../components/form/Dropdown'
+import { Checks, Select, Text, YesNo } from '../components/form/Fields'
 import { useTitle } from '../components/hooks'
 import { api, ApiError } from '../lib/api'
+import { LEGAL_STRUCTURE_OPTIONS, STATES } from '../lib/india'
 
 type Profile = Record<string, unknown>
 type Errors = Partial<Record<string, string>>
@@ -21,73 +21,11 @@ const STEPS = [
   { n: 5, title: 'Ownership and preferences', optional: true },
 ]
 
-const STATES = ['Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry']
 const SECTORS = ['Retail and wholesale', 'Textiles and apparel', 'Food processing', 'Engineering and fabrication', 'IT and software services', 'Healthcare and pharma', 'Education and training', 'Hospitality and food service', 'Logistics and transport', 'Construction and real estate', 'Agriculture and allied', 'Financial services', 'Professional services', 'Other']
 
 /* ---------- small form controls ---------- */
 
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
-
-function Select({ id, label, value, onChange, options, error, placeholder = 'Choose…', help }: {
-  id: string; label: string; value: string; onChange: (v: string) => void; options: [string, string][]; error?: string; placeholder?: string; help?: string
-}) {
-  // Optional fields (custom placeholder such as "Prefer not to say") can be set back to empty.
-  return (
-    <Dropdown id={id} label={label} value={value} onChange={onChange} error={error} placeholder={placeholder} help={help}
-      clearable={placeholder !== 'Choose…'} options={options.map(([v, l]) => ({ value: v, label: l }))} />
-  )
-}
-
-function YesNo({ id, label, help, value, onChange, error, allowUnsure, allowSkip }: {
-  id: string; label: string; help?: string; value: unknown; onChange: (v: boolean | string | null) => void; error?: string; allowUnsure?: boolean; allowSkip?: boolean
-}) {
-  const opts: [string, string, boolean | string | null][] = [['yes', 'Yes', allowUnsure ? 'yes' : true], ['no', 'No', allowUnsure ? 'no' : false]]
-  if (allowUnsure) opts.push(['not_sure', 'Not sure', 'not_sure'])
-  if (allowSkip) opts.push(['skip', 'Prefer not to say', null])
-  return (
-    <fieldset className="field yesno">
-      <legend>{label}</legend>
-      {help && <p className="help">{help}</p>}
-      <div className="seg">
-        {opts.map(([key, l, val]) => (
-          <label key={key} className={value === val && value !== undefined ? 'on' : undefined}>
-            <input type="radio" name={id} checked={value === val} onChange={() => onChange(val)} />
-            <span className="seg-tick" aria-hidden="true"><Check size={12} /></span>{l}
-          </label>
-        ))}
-      </div>
-      <FieldError id={`${id}-error`} msg={error} />
-    </fieldset>
-  )
-}
-
-function Checks({ label, options, value, onChange }: { label: string; options: [string, string][]; value: string[]; onChange: (v: string[]) => void }) {
-  return (
-    <fieldset className="field">
-      <legend>{label}</legend>
-      <div className="checks">
-        {options.map(([v, l]) => (
-          <label key={v} className={`chip-check${value.includes(v) ? ' on' : ''}`}>
-            <input type="checkbox" checked={value.includes(v)} onChange={(e) => onChange(e.target.checked ? [...value, v] : value.filter((x) => x !== v))} />
-            {value.includes(v) && <Check size={14} />} {l}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
-
-function Text({ id, label, value, onChange, error, type = 'text', ...rest }: {
-  id: string; label: ReactNode; value: string; onChange: (v: string) => void; error?: string; type?: string
-} & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'>) {
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <input id={id} type={type} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={Boolean(error)} {...rest} />
-      <FieldError id={`${id}-error`} msg={error} />
-    </div>
-  )
-}
 
 /* ---------- wizard ---------- */
 
@@ -246,7 +184,7 @@ export function Onboarding() {
                 { value: 'trading', label: 'Trading', hint: 'You buy and resell', icon: <Store size={20} /> },
               ]} />
             <Select id="legalStructure" label="Legal structure" value={val('legalStructure')} onChange={set('legalStructure')} error={errors.legalStructure}
-              options={[['proprietorship', 'Sole proprietorship'], ['partnership', 'Partnership firm'], ['LLP', 'LLP'], ['company', 'Private / public company'], ['opc', 'One Person Company'], ['other', 'Other']]} />
+              options={LEGAL_STRUCTURE_OPTIONS} />
             <Select id="state" label="State / UT" value={val('state')} onChange={set('state')} error={errors.state} options={STATES.map((s) => [s, s])} />
             <Text id="city" label="City" value={val('city')} onChange={set('city')} error={errors.city} maxLength={80} autoComplete="address-level2" />
             <Text id="pinCode" label="PIN code" className="pin" placeholder="411001" value={val('pinCode')} onChange={(v) => set('pinCode')(v.replace(/\D/g, '').slice(0, 6))} error={errors.pinCode} inputMode="numeric" autoComplete="postal-code" />

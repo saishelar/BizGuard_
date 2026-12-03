@@ -151,7 +151,7 @@ function InviteForm({ onSent }: { onSent: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [fieldError, setFieldError] = useState<string | undefined>()
-  const [sent, setSent] = useState<{ email: string; url: string } | null>(null)
+  const [sent, setSent] = useState<{ email: string; url: string; emailed: boolean } | null>(null)
   const [copied, setCopied] = useState(false)
 
   async function onSubmit(e: FormEvent) {
@@ -162,8 +162,8 @@ function InviteForm({ onSent }: { onSent: () => void }) {
     setFieldError(undefined)
     setBusy(true)
     try {
-      const res = await api<{ inviteUrl: string }>('/team/invites', { method: 'POST', body: JSON.stringify({ email: addr, role }) })
-      setSent({ email: addr, url: res.inviteUrl })
+      const res = await api<{ inviteUrl: string; emailed?: boolean }>('/team/invites', { method: 'POST', body: JSON.stringify({ email: addr, role }) })
+      setSent({ email: addr, url: res.inviteUrl, emailed: !!res.emailed })
       setCopied(false)
       setEmail('')
       onSent()
@@ -208,7 +208,7 @@ function InviteForm({ onSent }: { onSent: () => void }) {
 
       {sent && (
         <div className="invite-link" role="status">
-          <p><Link2 size={16} aria-hidden="true" /> Invite link for <strong>{sent.email}</strong>. Copy it now: for security it is shown only once.</p>
+          <p><Link2 size={16} aria-hidden="true" /> {sent.emailed ? <>Invite emailed to <strong>{sent.email}</strong>. You can also copy the link: for security it is shown only once.</> : <>Invite link for <strong>{sent.email}</strong>. Copy it now and send it to them: for security it is shown only once. (Automatic invite emails start once SMTP is set up.)</>}</p>
           <div className="invite-link-row">
             <input readOnly value={sent.url} aria-label="Invite link" onFocus={(e) => e.target.select()} />
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => void copy()}>
