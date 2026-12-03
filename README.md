@@ -14,7 +14,7 @@ MCA final project (two semesters). Design documents are in [`docs/`](docs/).
 | **Licences & registrations** | "Set up my business" wizard with a live radar preview, what you need (central + Maharashtra + Karnataka), licence register, tracker board, renewal calendar with `.ics` export, expansion planner, printable report, certificate PDF scan |
 | **Alerts** | Renewal reminders (90/60/30/7 days), expiry and "what changed" alerts in the header bell, optional emails |
 | **Accounts & security** | Email or username sign-in, Google sign-in, email code at sign-up, two-step verification (TOTP), team invites, roles (Owner, Compliance manager, Employee, CA/Consultant, Admin), row-level security per business |
-| **Government schemes** | 48 central and 80 state/UT schemes covering all 36 states and UTs: benefits, eligibility checks with reasons (May be eligible / Needs more information / Not eligible on current answers), documents, official apply links, optional eligibility questions, and an application tracker with reminders |
+| **Government schemes** | 49 central and 84 state/UT schemes covering all 36 states and UTs: benefits, eligibility checks with reasons (May be eligible / Needs more information / Not eligible on current answers), documents, official apply links, optional eligibility questions, and an application tracker with reminders |
 
 ## Tech stack
 
