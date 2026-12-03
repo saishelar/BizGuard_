@@ -1,11 +1,14 @@
-import { Briefcase, Check, CircleAlert, Copy, Link2, MailPlus, RotateCw, ShieldCheck, UserRound, UserRoundCog, X } from 'lucide-react'
+import { Briefcase, Check, CircleAlert, Copy, Link2, MailPlus, ShieldCheck, UserRound, UserRoundCog } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/context'
 import { FieldError } from '../components/AuthBits'
 import { Dropdown } from '../components/form/Dropdown'
+import { ErrorScreen, fullPageError } from '../components/ErrorScreen'
+import { LoadError } from '../components/Feedback'
 import { useTitle } from '../components/hooks'
 import { Badge } from '../components/StatusBadge'
 import { api, ApiError, ROLE_LABEL, type Role } from '../lib/api'
+import { confirmDialog, toast } from '../lib/feedback'
 
 type CaStatus = 'none' | 'pending' | 'verified' | 'rejected'
 interface Member { user_id: string; name: string; username: string | null; role: Role; ca_verification: CaStatus; created_at: string }
@@ -31,17 +34,19 @@ export function Team() {
   useTitle('Team')
   const { me } = useAuth()
   const [data, setData] = useState<TeamData | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
 
   const load = useCallback(() => {
     setError(null)
-    api<TeamData>('/team').then(setData, (e: Error) => setError(e.message))
+    api<TeamData>('/team').then(setData, setError)
   }, [])
   useEffect(load, [load])
 
   if (!me) return null
   const isOwner = me.user.role === 'OWNER'
 
+  const fatal = fullPageError(error)
+  if (fatal) return <ErrorScreen config={fatal} onRetry={load} />
   return (
     <>
       <div className="page-head">
@@ -55,12 +60,7 @@ export function Team() {
         </div>
       </div>
 
-      {error && (
-        <div className="card" role="alert" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
-          <span>Couldn't load your team. {error}</span>
-          <button className="btn btn-secondary btn-sm" onClick={load}><RotateCw size={16} /> Retry</button>
-        </div>
-      )}
+      {!!error && <LoadError error={error} what="your team" onRetry={load} />}
 
       {me.user.role === 'CONSULTANT' && data && <CaMembershipCard status={data.me.caVerification} onSaved={load} />}
       {isOwner && <InviteForm onSent={load} />}
@@ -222,54 +222,52 @@ function InviteForm({ onSent }: { onSent: () => void }) {
   )
 }
 
-/** Two-step button so a stray click never removes anyone. */
+/** Removing someone asks first in the shared confirm dialog; the result shows as a toast. */
 function RemoveButton({ member, onDone }: { member: Member; onDone: () => void }) {
-  const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
   async function remove() {
+    const first = member.name.split(' ')[0]
+    const ok = await confirmDialog({
+      title: `Remove ${member.name}?`,
+      message: `${first} loses access to this business straight away. You can invite them again later.`,
+      confirmLabel: `Remove ${first}`, tone: 'danger',
+    })
+    if (!ok) return
     setBusy(true)
-    setError(null)
     try {
       await api(`/team/members/${member.user_id}`, { method: 'DELETE' })
+      toast.success(`${first} was removed`, 'They can no longer open this business.')
       onDone()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not remove.')
+      toast.fromError(err, { what: `remove ${first}`, retry: () => void remove() })
+    } finally {
       setBusy(false)
     }
   }
-
-  if (!confirm) return <button className="btn btn-ghost btn-sm" onClick={() => setConfirm(true)}>Remove</button>
-  return (
-    <span className="confirm-row">
-      {error && <span className="field-error">{error}</span>}
-      <button className="btn btn-danger btn-sm" disabled={busy} onClick={() => void remove()}>{busy ? 'Removing…' : `Remove ${member.name.split(' ')[0]}`}</button>
-      <button className="btn btn-ghost btn-sm" aria-label="Cancel" onClick={() => setConfirm(false)}><X size={16} /></button>
-    </span>
-  )
+  return <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void remove()}>{busy ? 'Removing…' : 'Remove'}</button>
 }
 
 function RevokeButton({ invite, onDone }: { invite: Invite; onDone: () => void }) {
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   async function revoke() {
+    const ok = await confirmDialog({
+      title: 'Revoke this invite?',
+      message: 'The invite link stops working at once. You can send a new invite any time.',
+      confirmLabel: 'Revoke invite', tone: 'danger',
+    })
+    if (!ok) return
     setBusy(true)
-    setError(null)
     try {
       await api(`/team/invites/${invite.invite_id}`, { method: 'DELETE' })
+      toast.success('Invite revoked', 'The link no longer works.')
       onDone()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not revoke.')
+      toast.fromError(err, { what: 'revoke the invite', retry: () => void revoke() })
+    } finally {
       setBusy(false)
     }
   }
-  return (
-    <span className="confirm-row">
-      {error && <span className="field-error">{error}</span>}
-      <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void revoke()}>{busy ? 'Revoking…' : 'Revoke'}</button>
-    </span>
-  )
+  return <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void revoke()}>{busy ? 'Revoking…' : 'Revoke'}</button>
 }
 
 /** Consultant: submit the ICAI membership number so an admin can check it. */

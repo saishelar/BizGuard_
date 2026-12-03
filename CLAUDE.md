@@ -2,6 +2,16 @@
 
 MSME compliance readiness platform (MCA project). Design docs in `docs/`. The **Phase 1 documentation pack v2** is the source of truth: Node + Express + Supabase, not Spring Boot (the older final draft still says Spring Boot).
 
+## Three main features
+
+Everything in the product sits under one of these (config: `web/src/lib/pillars.ts`, used by the app header menus and the Overview cards):
+
+1. **Compliance & readiness**: applicability, frameworks, DPDP law, evidence, gaps and readiness score, tasks, rules library (admin).
+2. **Government scheme intelligence**: scheme matching with pass/fail eligibility reasons, application readiness (Semester 2).
+3. **Licenses & registrations**: Udyam/GST/PAN and licence checklist, licence register, renewals and deadlines.
+
+A new screen gets an item in the right pillar (no `to` = shows "Soon"). Team and Security are account settings and live in the user menu.
+
 ## Rules that must hold
 
 - **Never claim compliance.** Copy says "potentially applicable", "needs review", "readiness". Every result screen shows `<Disclaimer />` (NFR6).
@@ -11,7 +21,15 @@ MSME compliance readiness platform (MCA project). Design docs in `docs/`. The **
 - **Security:** every request body goes through a `.strict()` zod schema; never build SQL strings (supabase-js only). Auth failures use one generic message. Legal text versions live in `server/src/legal.ts` and `web/src/pages/legal.tsx`; bump both together.
 - **OTP and 2FA:** email codes (`/auth/verify-email`, `/auth/resend-code`) and TOTP checks (`/auth/mfa/verify`) go through the API so the OTP limiters in `middleware/rateLimit.ts` apply; keep one generic message for wrong, expired or malformed codes. Sensitive actions need `aal2`: restrictive RLS policies in `20261203000002_mfa_aal2.sql` plus `requireAal2()` on the route. New sensitive tables or deletes get the same treatment.
 - **Team access is granted by the business.** Sign-up creates owners only; other roles join by invite (`modules/team`, `lib/invites.ts`). Store only the token hash; keep invite errors generic (`INVITE_INVALID`). `CONSULTANT` is read-only via restrictive RLS in `20261203000004_team_invites.sql`: new tenant tables need the same. "Verified CA" means an admin checked the ICAI number, nothing more.
+- **Law library** (`law_instrument`, `law_provision`, `law_event`; migration `...0005`) is shared reference content: no `org_id`, readable by `anon`, written by ADMIN with MFA. Public `GET /api/laws/:code` uses `anonClient()` so RLS still applies. DPDP content lives in migration `...0006` (own-words summaries, `DRAFT_UNVERIFIED`). A new version is a new migration: add the instrument, its provisions, set `previous_provision_id` to what each one replaces, and mark the old instrument `SUPERSEDED`. Pages: `/dpdp` (latest) and `/dpdp/:slug`.
+- **Applicability results** (`GET /api/applicability`, page `/app/applicability`) are computed per request from `applicability_rule` rows by the engine; nothing is stored. Frameworks no rule flags show as Not applicable; placeholders are hidden unless flagged.
 - **Seeded content is draft.** New requirements go in as `DRAFT_UNVERIFIED` with a source URL, in our own words, never copied standard text.
+
+## Errors and feedback
+
+- One system, no per-feature error components. Full-page errors are only 404/403/500/503 (`components/ErrorScreen.tsx`, landing look, dot-particle code); `fullPageError(err)` picks one for a failed page load, `ErrorBoundary` shows 500 on a crash. The server answers 503 when Supabase/the DB is unreachable (`isServiceUnavailable` in `middleware/errors.ts`).
+- Everything else uses `lib/feedback.ts`: `toast.success/warning/info/error`, `toast.kind(...)` for the six standard errors (validation, auth, permission, network, save, session), `toast.fromError(err, { what, retry })`, and `await confirmDialog({...})` before any delete. Inline: `<ErrorCard>`, `<LoadError>`, `<Notice>` from `components/Feedback.tsx`. Styles in `styles/feedback.css`.
+- Field validation errors still show under the field; a toast is extra, not a replacement. Dev gallery of every state: `/states` (dev builds only).
 
 ## Commands
 

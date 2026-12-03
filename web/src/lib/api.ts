@@ -32,6 +32,12 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   const body = res.status === 204 ? null : await res.json().catch(() => null)
+  // A signed-in call refused as unauthorised means the session ended (expired or revoked elsewhere).
+  // Sign-in, code and invite endpoints under /auth/ answer 401 for wrong input, so they are left alone.
+  if (res.status === 401 && token && !path.startsWith('/auth/')) {
+    window.dispatchEvent(new CustomEvent('bizguard:session-expired'))
+    void supabase.auth.signOut()
+  }
   if (!res.ok) throw new ApiError(res.status, body?.error ?? `Request failed (${res.status})`, body)
   return body as T
 }

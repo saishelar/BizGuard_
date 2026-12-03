@@ -8,6 +8,7 @@ import { Stamp } from '../components/Stamp'
 import { useTitle } from '../components/hooks'
 import { api } from '../lib/api'
 import { supabase } from '../lib/supabase'
+import { confirmDialog } from '../lib/feedback'
 
 function safeNext(path: string | undefined): string {
   return path && path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/verify-2fa') ? path : '/app'
@@ -136,7 +137,12 @@ export function SecurityPage() {
 
   async function turnOff() {
     if (!factorId) return
-    if (!window.confirm('Turn off two-step verification? Your account will be protected by your password only.')) return
+    const ok = await confirmDialog({
+      title: 'Turn off two-step verification?',
+      message: 'Your account will be protected by your password only. You can turn it back on at any time.',
+      confirmLabel: 'Turn off', tone: 'danger',
+    })
+    if (!ok) return
     setBusy(true)
     setError(null)
     const { error: e } = await supabase.auth.mfa.unenroll({ factorId })

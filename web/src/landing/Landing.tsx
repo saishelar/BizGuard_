@@ -1,7 +1,7 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowLeft, ArrowRight, ChevronDown, Menu, Plus, ShieldCheck, Star, X, Zap } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Plus, ShieldCheck, Star, Zap } from 'lucide-react'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import '@fontsource-variable/fraunces'
@@ -10,6 +10,7 @@ import { useAuth } from '../auth/context'
 import './landing.css'
 import { TrackSlider } from './TrackSlider'
 import { FooterLogo } from './FooterLogo'
+import { LandingNav } from './LandingNav'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
 
@@ -173,7 +174,6 @@ export default function Landing() {
   const [card, setCard] = useState(0)
   const [story, setStory] = useState(0)
   const [plan, setPlan] = useState(0)
-  const [menu, setMenu] = useState(false)
 
   useEffect(() => {
     document.title = 'BizGuard · MSME compliance readiness'
@@ -285,31 +285,17 @@ export default function Landing() {
       <a className="lp-skip" href="#main">Skip to content</a>
 
       {/* ---------- Nav ---------- */}
-      <header className="lp-nav">
-        <div className="lp-wrap lp-nav-inner">
-          <Link to="/" aria-label="BizGuard home" className="lp-nav-logo"><Logo /></Link>
-          <nav className={`lp-links${menu ? ' open' : ''}`} aria-label="Sections" onClick={() => setMenu(false)}>
-            <a href="#how">How it works <ChevronDown size={14} /></a>
-            <a href="#features">Features <ChevronDown size={14} /></a>
-            <a href="#stories">Stories <ChevronDown size={14} /></a>
-            <a href="#plan">15-day plan <ChevronDown size={14} /></a>
-            <a href="#start">Get started <ChevronDown size={14} /></a>
-          </nav>
-          <div className="lp-nav-cta">
-            {me ? (
-              <Link className="lp-btn" to="/app">Open BizGuard</Link>
-            ) : (
-              <>
-                <Link className="lp-btn lp-hide-sm" to="/sign-in">Sign in</Link>
-                <Link className="lp-btn" to="/register">Check readiness</Link>
-              </>
-            )}
-            <button className="lp-menu" aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu} onClick={() => setMenu(!menu)}>
-              {menu ? <X size={20} /> : <Menu size={20} />}
-            </button>
-          </div>
-        </div>
-      </header>
+      <LandingNav
+        logo={<Link to="/" aria-label="BizGuard home" className="lp-nav-logo"><Logo /></Link>}
+        cta={me ? (
+          <Link className="lp-btn" to="/app">Open BizGuard</Link>
+        ) : (
+          <>
+            <Link className="lp-btn lp-hide-sm" to="/sign-in">Sign in</Link>
+            <Link className="lp-btn" to="/register">Check readiness</Link>
+          </>
+        )}
+      />
 
       <main id="main">
         {/* ---------- Hero: coins drop into the shield ---------- */}
@@ -520,7 +506,7 @@ export default function Landing() {
           </div>
           <div className="lp-foot-cols">
             <div><h4>Frameworks</h4><span>DPDP Act, 2023</span><span>CERT-In directions</span><span>ISO/IEC 27001</span><span>MSME checklist</span></div>
-            <div><h4>Product</h4><a href="#how">How it works</a><a href="#features">Features</a><a href="#plan">15-day plan</a></div>
+            <div><h4>Product</h4><a href="#how">How it works</a><a href="#features">Features</a><a href="#plan">15-day plan</a><Link to="/dpdp">DPDP law, explained</Link></div>
             <div><h4>Registrations</h4><span>Udyam</span><span>GST</span><span>PAN</span><span>Licences</span></div>
             <div><h4>Account</h4><Link to="/register">Register a business</Link><Link to="/sign-in">Sign in</Link></div>
             <div><h4>About</h4><span>MCA final project</span><span>Built for Indian MSMEs</span><Link to="/terms">Terms of Use</Link><Link to="/privacy">Privacy Notice</Link></div>

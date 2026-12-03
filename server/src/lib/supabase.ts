@@ -24,3 +24,14 @@ export function userClient(accessToken: string): SupabaseClient {
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
   });
 }
+
+let anon: SupabaseClient | undefined;
+
+/**
+ * Client with no user at all (the "anon" role). Row-level security applies, so it can only read
+ * what is deliberately public, such as the law library. Use it for signed-out public pages.
+ */
+export function anonClient(): SupabaseClient {
+  anon ??= createClient(env().SUPABASE_URL, env().SUPABASE_ANON_KEY, noSession);
+  return anon;
+}

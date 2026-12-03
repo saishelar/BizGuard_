@@ -1,6 +1,8 @@
-import { Check, RotateCw, ShieldCheck, X } from 'lucide-react'
+import { Check, ShieldCheck, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Badge, StatusBadge } from '../components/StatusBadge'
+import { ErrorScreen, fullPageError } from '../components/ErrorScreen'
+import { LoadError } from '../components/Feedback'
 import { useTitle } from '../components/hooks'
 import { api } from '../lib/api'
 
@@ -21,15 +23,17 @@ interface RuleRow {
 export function AdminRules() {
   useTitle('Rules library')
   const [rules, setRules] = useState<RuleRow[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
 
   const load = useCallback(() => {
     setError(null)
     setRules(null)
-    api<RuleRow[]>('/admin/rules').then(setRules, (e: Error) => setError(e.message))
+    api<RuleRow[]>('/admin/rules').then(setRules, setError)
   }, [])
   useEffect(load, [load])
 
+  const fatal = fullPageError(error)
+  if (fatal) return <ErrorScreen config={fatal} onRetry={load} />
   return (
     <>
       <div className="page-head">
@@ -38,12 +42,7 @@ export function AdminRules() {
           <p>Each rule flags a framework when a profile field matches. Rules are data, so changing one needs no new release.</p>
         </div>
       </div>
-      {error && (
-        <div className="card" role="alert" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
-          <span>Couldn't load the rules. {error}</span>
-          <button className="btn btn-secondary btn-sm" onClick={load}><RotateCw size={16} /> Retry</button>
-        </div>
-      )}
+      {!!error && <LoadError error={error} what="the rules" onRetry={load} />}
       <CaReviews />
       <h2 className="team-h2">Applicability rules</h2>
       {!rules && !error && [0, 1, 2].map((i) => <div className="skeleton" key={i} />)}

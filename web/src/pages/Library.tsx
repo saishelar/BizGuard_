@@ -1,7 +1,9 @@
-import { BookOpen, RotateCw } from 'lucide-react'
+import { BookOpen } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { HexPattern } from '../components/Honeycomb'
 import { Badge } from '../components/StatusBadge'
+import { ErrorScreen, fullPageError } from '../components/ErrorScreen'
+import { LoadError } from '../components/Feedback'
 import { useTitle } from '../components/hooks'
 import { api, type FrameworkSummary } from '../lib/api'
 
@@ -14,15 +16,17 @@ const TYPE: Record<FrameworkSummary['type'], { label: string; tone: 'info' | 'ok
 export function Library() {
   useTitle('Frameworks')
   const [frameworks, setFrameworks] = useState<FrameworkSummary[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
 
   const load = useCallback(() => {
     setError(null)
     setFrameworks(null)
-    api<FrameworkSummary[]>('/library/frameworks').then(setFrameworks, (e: Error) => setError(e.message))
+    api<FrameworkSummary[]>('/library/frameworks').then(setFrameworks, setError)
   }, [])
   useEffect(load, [load])
 
+  const fatal = fullPageError(error)
+  if (fatal) return <ErrorScreen config={fatal} onRetry={load} />
   return (
     <>
       <div className="page-head">
@@ -32,12 +36,7 @@ export function Library() {
         </div>
       </div>
 
-      {error && (
-        <div className="card" role="alert" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
-          <span>Couldn't load the frameworks. {error}</span>
-          <button className="btn btn-secondary btn-sm" onClick={load}><RotateCw size={16} /> Retry</button>
-        </div>
-      )}
+      {!!error && <LoadError error={error} what="the frameworks" onRetry={load} />}
 
       {!frameworks && !error && [0, 1, 2, 3].map((i) => <div className="skeleton" key={i} />)}
 
